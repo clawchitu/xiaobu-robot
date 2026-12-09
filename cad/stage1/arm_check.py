@@ -1,4 +1,4 @@
-"""手臂的自查：python arm_check.py [parts|fit|poses|sweep|reach|torque|wire|all]
+"""手臂的自查：python arm_check.py [parts|fit|plugs|poses|sweep|reach|torque|wire|all]
 parts  每个零件：打印姿态的外包尺寸、是不是一个实体、悬空面有多少
 fit    装好以后有没有两件叠在一起
 poses  几个姿态下各节之间的最小间隙
@@ -6,6 +6,7 @@ sweep  肩、肘、手腕、夹爪各自能转多大
 reach  桌面高度上夹得到多远
 torque 手里 100 克举平，肩和肘要出多大力
 wire   肘舵机到肩舵机那根线，各个肩角度下要多长
+plugs  大舵机背面插头（实测高度）和舵机舱、支架叠不叠
 """
 import itertools
 import math
@@ -107,6 +108,34 @@ def check_fit():
     for grip in (0.0, 30.0, 62.0):
         ov = overlaps(arm.assembly((90.0, 90.0, 0.0, grip)))
         print("  夹爪 %2.0f：" % grip, "没有叠" if not ov else ov)
+
+
+def check_plugs():
+    """两个大舵机背面的插头（连线弯）和别的零件叠不叠，离舵机舱底还剩多少。"""
+    from build123d import Rot
+    L = arm.lay
+    d = (sts.t_body - sts.t_shaft_end) / 2
+    print("== 大舵机插头（实测高 %.1f）==" % sts.plug_h)
+    plug = arm.sts_plugs()
+    el = Pos(L.plate_u + L.plate_t + d, 0, -ap.upper_len) * Rot(180, 0, 0) * Rot(0, -90, 0) * plug
+    pod = arm.part("pod")
+    top = el.bounding_box().max.X
+    print("  肘：插头最高处 u=%.2f，舱底内表面 u=%.2f，还剩 %.2f；和舵机舱叠 %.2f mm3" % (
+        top, arm.pod_floor_in(), arm.pod_floor_in() - top, (el & pod).volume if (el & pod) is not None else 0.0))
+    sh = Pos(-L.panel_web - d, 0, 0) * Rot(180, 0, 0) * Rot(0, 90, 0) * plug
+    for name, pose in POSES.items():
+        g = arm.groups(pose)
+        U = arm.frames(*pose[:3])[0]
+        plugs = [("插头-肩", sh), ("插头-肘", U * el)]
+        others = [(n, r, s) for k in "AUFH" for n, r, s in g[k] if not n.startswith("ph_servo")]
+        bad = []
+        for pn, ps in plugs:
+            for n, r, s in others:
+                c = ps & s
+                v = c.volume if c is not None else 0.0
+                if v > 0.02:
+                    bad.append((pn, n, round(v, 1)))
+        print("  %-14s %s" % (name, "插头不碰别的零件" if not bad else bad))
 
 
 def check_poses():
@@ -310,7 +339,7 @@ def check_sweep():
 def check_wire():
     """肘舵机插口到肩舵机插口，线沿中心线要走多长。
     路线：肘舵机背面 → 舱里的竖线槽 → 出线缺口 → 大臂外侧到扎带孔 → 绕过板边到内侧 → 立板开口下面的缺口 → 肩舵机背面。
-    插口位置按图纸的 conn_x（端子排中线离输出轴 12.5）；两头插头的弯、关节旁边留的弯另外加。"""
+    插口位置按实测的 conn_x（插座中线离输出轴 13.95）；两头插头的弯、关节旁边留的弯另外加。"""
     L, sts, bk = arm.lay, arm.sts, arm.bk
     u1 = L.plate_u + L.plate_t
     pw, ze, zs, zlo, zhi = arm._pod_dims()
@@ -319,24 +348,25 @@ def check_wire():
     def ln(pts):
         return sum(math.dist(a, b) for a, b in zip(pts[:-1], pts[1:]))
 
-    pu = u1 + sts.t_body + sts.bump_rear                  # 肘舵机背面凸起的表面
+    pu = u1 + sts.t_back                                  # 肘舵机背面（实测最远处）
     zc = zs + arm.G + L.pod_wire_d / 2                    # 靠肩那头竖线槽的中线
-    in_pod = [(pu + 3, 0, ez + sts.conn_x), (pu + 6, 0, ez + sts.conn_x + 6), (pu + 6, 0, zc), (u1 + 2.4, 0, zc), (u1 + 2.4, 0, zhi)]
+    uw = pu + sts.plug_h - 1.5                            # 线弯过去以后走的高度
+    in_pod = [(pu + 8, 0, ez + sts.conn_x), (uw, 0, ez + sts.conn_x + 6), (uw, 0, zc), (u1 + 2.4, 0, zc), (u1 + 2.4, 0, zhi)]
     on_arm = [(u1 + 2.4, 0, zhi), (u1 + 1.5, 9.5, -22), (u1 + 1.5, pw + 1.5, -22), (L.plate_u - 1.5, pw + 1.5, -22), (L.plate_u - 1.5, 9.5, -22)]
     xb = -L.panel_t - bk.wall_t
     notch = (xb - 3, 0, sts.axis_end - sts.length - 8)
-    sh_back = -L.panel_web - sts.t_body - sts.bump_rear
+    sh_back = -L.panel_web - sts.t_back
     behind = [notch, (xb - 14, 3, -sts.conn_x - 16), (sh_back - 3, 0, -sts.conn_x)]
     fixed = ln(in_pod) + ln(on_arm) + ln(behind)
     print("== 肘到肩的线要多长（mm，沿中心线，不含插头的弯和留的余量）==")
     print("  舱里 %.0f（其中竖线槽 %.0f）  出舱到大臂内侧扎带孔 %.0f  立板缺口到肩舵机插口 %.0f" % (
-        ln(in_pod), pu + 6 - (u1 + 2.4), ln(on_arm), ln(behind)))
+        ln(in_pod), uw - (u1 + 2.4), ln(on_arm), ln(behind)))
     for th in (-30, 0, 30, 60, 90, 120, 150, 180):
         U, _, _ = arm.frames(float(th), 0.0, 0.0)
         tie = tuple((U * Pos(L.plate_u - 1.5, 9.5, -22)).position)
         free = ln([tie, (6, 4, notch[2] + 2), notch])
         print("  大臂 %4d 度：肩前面活动的那一段 %3.0f，合计 %3.0f；加两头插头的弯各 5：%3.0f" % (th, free, fixed + free, fixed + free + 10))
-    print("  自带的线 %.0f（图纸）" % sts.cable_len)
+    print("  自带的线 %.0f（实测 20 cm；另买了 30 cm 的）" % sts.cable_len)
 
 
 if __name__ == "__main__":
@@ -345,6 +375,8 @@ if __name__ == "__main__":
         check_parts()
     if what in ("fit", "all"):
         check_fit()
+    if what in ("plugs", "all"):
+        check_plugs()
     if what in ("poses", "all"):
         check_poses()
     if what in ("sweep", "all"):

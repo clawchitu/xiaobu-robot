@@ -12,8 +12,8 @@ SCENES = {}
 X = (1, 0, 0)
 U1 = L.plate_u + L.plate_t
 EZ = -ap.upper_len
-PORT_U = U1 + sts.t_body + sts.bump_rear
-PORT_Z = EZ + 24.0
+PORT_U = U1 + sts.t_back
+PORT_Z = EZ + sts.conn_x
 
 
 def scene(name):

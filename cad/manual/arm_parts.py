@@ -69,7 +69,7 @@ def grp_a():
     P["bracket"], P["shoulder_module"], P["shoulder_cap"] = A.part("bracket"), A.part("shoulder_module"), A.part("shoulder_cap")
     P["servo_sh"] = Pos(-L.panel_web - D, 0, 0) * Rot(180, 0, 0) * Rot(0, 90, 0) * A.part("sts_body")
     z1 = sts.axis_end
-    P["sh_pa2"] = [HW.place(HW.pan_screw(2.0, 6), (0, sy * sts.mount_y / 2, z1 - dx), (1, 0, 0)) for dx in sts.mount_x for sy in (-1, 1)]
+    P["sh_pa2"] = [HW.place(HW.pan_screw(2.0, 6), (0, sy * sts.mount_y / 2, sts.mount_ref - dx), (1, 0, 0)) for dx in sts.mount_x for sy in (-1, 1)]
     mz = [(sy * L.mount_dy, A.SH_ZC + sz * L.mount_dz) for sy in (-1, 1) for sz in (-1, 1)]
     P["mod_screws"] = [HW.place(HW.cap_screw(3, 8), (-2.5, y, z), (1, 0, 0)) for y, z in mz]
     P["br_inserts"] = [HW.place(HW.insert(), (-L.panel_t, y, z), (1, 0, 0)) for y, z in mz]
@@ -91,7 +91,7 @@ def grp_u():
     u0, u1 = L.plate_u, L.plate_u + L.plate_t
     P["sh_m3x30"] = [HW.place(HW.cap_screw(3, 30), (u1, y, z), (1, 0, 0)) for y, z in HORN4]
     P["servo_el"] = Pos(u1 + D, 0, -ap.upper_len) * Rot(180, 0, 0) * Rot(0, -90, 0) * A.part("sts_body")
-    P["el_pa2"] = [HW.place(HW.pan_screw(2.0, 6), (u0 + L.plate_t - L.panel_web, sy * sts.mount_y / 2, ZE + dx), (-1, 0, 0)) for dx in sts.mount_x for sy in (-1, 1)]
+    P["el_pa2"] = [HW.place(HW.pan_screw(2.0, 6), (u0 + L.plate_t - L.panel_web, sy * sts.mount_y / 2, -A.ap.upper_len - sts.mount_ref + dx), (-1, 0, 0)) for dx in sts.mount_x for sy in (-1, 1)]
     pz = [(sy * 8.5, z) for z in (ZLO + L.pod_end / 2, ZHI - L.pod_end / 2) for sy in (-1, 1)]
     P["pod_screws"] = [HW.place(HW.cap_screw(3, 8), (u0 + tol.m3_head_h, y, z), (-1, 0, 0)) for y, z in pz]
     P["pod_inserts"] = [HW.place(HW.insert(), (u1, y, z), (-1, 0, 0)) for y, z in pz]

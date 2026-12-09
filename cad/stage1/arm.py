@@ -26,19 +26,21 @@ class STS3215:
     来源 B：微雪 ST3215 Servo 文档的尺寸图。https://docs.waveshare.com/ST3215_Servo
     局部坐标（下面 sts_body 用的）：输出轴沿 +Z，轴心在原点；壳体的长方向沿 X，长的那一头在 -X；
     Z=0 是出轴那一头的壳面（厚 29 的那一段的正面）。"""
-    length: float = 45.22        # [图纸 A 45.23 / B 45.22] 壳长
-    width: float = 24.72         # [图纸 A 24.73 / B 24.72] 壳宽
-    axis_end: float = 10.11      # [图纸 B] 输出轴离近的那一端
+    # [实测] 是 12 月 9 日用卡尺量的实物（7.4V 版 STS3215），和图纸不一样的以实测为准
+    length: float = 45.2         # [实测 45.2；图纸 A 45.23 / B 45.22] 壳长
+    width: float = 24.85         # [实测 24.85；图纸 24.72] 壳宽
+    axis_end: float = 9.9        # [实测 9.9；图纸 B 10.11] 输出轴离近的那一端（端面到轴远侧 12.80 减半径 2.9）
     t_shaft_end: float = 29.0    # [图纸 A、B] 出轴那一头的壳厚
-    t_body: float = 32.0         # [图纸 A、B] 主体厚：正面、背面各比出轴那一头高 1.5
+    t_body: float = 32.0         # [图纸 A、B] 主体厚：正面、背面各比出轴那一头高 1.5。只用来定正面（贴板那一面）的台阶
+    t_back: float = 33.0         # [实测 33，不含输出轴和背面凸台] 正面到背面最远处。背面的让位、顶柱、插头都从这里算
     t_total: float = 35.0        # [图纸 A、B] 含正面标签凸起和背面凸起的总厚
     step_x: float = 15.6         # [量图 A] 厚 29 的那一段从近端算起有多长
     bump_front: float = 0.6      # [量图 A] 正面凸起比主体高多少（在宽度方向中间约 14 宽的一条）
-    bump_rear: float = 1.6       # [量图 A] 背面凸起比主体高多少
-    spline_h: float = 3.4        # [图纸 A] 输出花键露出壳面
-    spline_od: float = 5.9       # [图纸 A] 25T
-    idler_d: float = 6.0         # [图纸 A] 背面从动轴直径
-    idler_h: float = 4.1         # [图纸 A] 从动轴露出壳背
+    bump_rear: float = 0.0       # 原来按图量的 1.6（背面远端那圈框）。实测的 t_back 33 已经含了它，按整个背面都到 33 算，所以这里是 0
+    spline_h: float = 3.7        # [实测 3.7；图纸 A 3.4] 输出花键露出壳面
+    spline_od: float = 5.8       # [实测 5.8；图纸 A 5.9] 25T
+    idler_d: float = 6.0         # [实测 6；图纸 A 6.0] 背面和输出轴同轴的圆凸台（中间有螺丝孔）
+    idler_h: float = 3.6         # [实测约 3.6；图纸 A 4.1] 凸台露出背面
     # 随机的金属舵盘（6061 铝，主、副各一个）
     horn_od: float = 19.95       # [图纸 A 19.95 / B 19.2] 两处对不上，按大的留位置
     horn_pcd: float = 14.0       # [图纸 A、B] 4 个孔所在圆的直径，孔和壳的长宽方向对齐
@@ -54,12 +56,17 @@ class STS3215:
     #                              （主副加起来 37.25 - 29 = 8.25）。接舵盘的零件都留了 ±1 的余量
     # 壳上的安装孔（随机带 8 颗 PA2.0 自攻螺丝）
     mount_x: tuple = (18.41, 39.11)       # [图纸 B] 正面 4 个孔离出轴那一端的距离
+    mount_ref: float = 10.11     # [图纸 B] 孔位按图纸“离输出轴”算（孔离端面 mount_x 减去图纸上轴离端面 10.11）：
+    #                              孔和轴的相对位置由齿轮箱定，比实测轴离端面（9.9，量出来的，含误差）更可靠
     mount_x_rear: tuple = (18.41, 42.86)  # [图纸 B] 背面 4 个孔
     mount_y: float = 20.5        # [图纸 B] 宽度方向的孔距
     # 线
-    conn_x: float = 12.5         # [图纸 A] 两个 5264-3P 端子（一进一出）在背面，端子排中线离输出轴 12.5
-    cable_len: float = 200.0     # [图纸 A] 随机一根线
-    plug_clear: float = 10.0     # [待量] 插头插上以后连线的弯头一共高出舵机背面多少。舵机舱里按 10 留空
+    conn_x: float = 13.95        # [实测：插口中线离凸台那头端面 23.85，减 9.9；图纸 A 12.5] 两个 5264-3P 插座左右并排在背面，
+    #                              夹在凸台和背面那块长方形凹槽之间，插头垂直插进去
+    cable_len: float = 200.0     # [实测 20 cm] 随机一根线（另买了 30 cm 5264-3P 反向线）
+    plug_h: float = 12.4         # [实测] 插头插上、线弯过去以后，一共高出舵机背面多少
+    plug_w: float = 21.0         # [量照片] 两个插座并排的总宽（舱里按舵机全宽让位，这个只给自查用）
+    plug_len: float = 7.0        # [量照片] 插座沿舵机长度方向多长
     mass: float = 55.0           # [图纸 A] 克
     stall_kgcm: float = 19.5     # 7.4V 版堵转力矩（商品页；12V 版规格书是 30）
     rated_kgcm: float = 6.5      # 按 12V 版“额定 10 / 堵转 30”的比例折到 7.4V 版
@@ -90,7 +97,9 @@ class SC09:
     mass: float = 13.2           # [图纸]
     stall_kgcm: float = 2.3      # 6V 堵转（商品页）
     # 随机的塑料舵盘（单臂 2 个、十字 1 个、圆盘 1 个）：规格书没有图纸
-    horn_top: float = 3.2        # [待量] 单臂舵盘装到底以后，臂的上表面高出舵机顶面多少。
+    horn_plate_t: float = 1.49   # [实测] 一字舵盘平板部分的厚度
+    horn_total: float = 4.03     # [实测] 含上下两面套筒凸起的总厚。上下各凸多少没量；零件按“上面最多凸 2.54（全部在上面）”让位
+    horn_top: float = 3.2        # [估] 单臂舵盘装到底以后，臂的上表面高出舵机顶面多少（套筒底离壳顶约 0.3 + 下套筒约 1.27 + 平板 1.49 ≈ 3.1）。
     #                              名义值取“和花键顶一样高”。手腕那里靠下面的轴孔上下浮动 ±1.5 吸收；
     #                              夹爪那里靠垫片吸收
     horn_arm_w: float = 7.0      # [待量] 给舵盘臂留的空位宽度（不是舵盘的尺寸，是比它宽的让位）
@@ -116,7 +125,7 @@ class Tol:
     insert_depth: float = 6.5
     m2_clear: float = 2.4        # M2 过孔
     m2_tap: float = 1.7          # M2 自攻螺丝的底孔
-    pa2_clear: float = 2.6       # 舵机自带 PA2.0 自攻螺丝的过孔（故意大一点，孔位差 0.3 也能进）
+    pa2_clear: float = 2.8       # 舵机自带 PA2.0 自攻螺丝的过孔（故意大一点，孔位差 0.4 也能进；12-09 从 2.6 放大，Fable 审读意见）
     servo_gap: float = 0.25      # 舵机槽每边间隙
     pin_tight: float = 2.0       # M2 销压紧的孔
     pin_loose: float = 2.2       # M2 销在里面转的孔
@@ -178,6 +187,7 @@ class Layout:
     pod_floor: float = 2.4        # 舵机舱最外面那层
     pod_wire_w: float = 7.0       # 舵机舱两头端壁内侧的竖线槽：宽（和出线缺口一样宽）
     pod_wire_d: float = 3.0       # 竖线槽往端壁里挖多深。端壁 7，挖完剩 4。设成 0 就是没有线槽的旧样子
+    plug_gap: float = 1.0         # 插头（含线弯）顶到舱底之前再留多少
     # ---- 小臂 ----
     fore_w: float = 16.6          # 小臂横向厚（SC09 宽 12.1 + 间隙 + 两边各 2）
     fore_gap: float = 1.5         # 小臂和大臂板之间的缝
@@ -357,12 +367,21 @@ def sts_body():
     xs = x1 - sts.step_x
     d = (sts.t_body - sts.t_shaft_end) / 2
     s = bx(xs, x1, -w, w, -sts.t_shaft_end, 0)
-    s += bx(x0, xs, -w, w, -sts.t_shaft_end - d, d)
+    s += bx(x0, xs, -w, w, d - sts.t_back, d)                       # 背面按实测的最远处（t_back）画成平的
     s += bx(x0 + 1, xs - 3, -7, 7, d, d + sts.bump_front)
-    s += bx(x0 + 5.6, x0 + 17.4, -11, 11, -sts.t_shaft_end - d - sts.bump_rear, -sts.t_shaft_end - d)
+    if sts.bump_rear > 0:
+        s += bx(x0 + 5.6, x0 + 17.4, -11, 11, d - sts.t_back - sts.bump_rear, d - sts.t_back)
     s += cz(sts.spline_od / 2, 0, sts.spline_h)
     s += cz(sts.idler_d / 2, -sts.t_shaft_end - sts.idler_h, -sts.t_shaft_end)
     return s
+
+
+def sts_plugs():
+    """背面两个插头连同弯过去的线占的地方（局部坐标同 sts_body）。只给自查用。"""
+    d = (sts.t_body - sts.t_shaft_end) / 2
+    zb = d - sts.t_back
+    xc = -sts.conn_x
+    return bx(xc - sts.plug_len / 2, xc + sts.plug_len / 2, -sts.plug_w / 2, sts.plug_w / 2, zb - sts.plug_h, zb)
 
 
 def sts_horn():
@@ -385,11 +404,16 @@ def sc09_body():
     return s
 
 
+SC_SLEEVE_UP = sc.horn_total - sc.horn_plate_t                  # 舵盘上面的套筒最多高出臂的上表面多少（2.54）
+
+
 def sc09_horn(keep=None):
     """单臂塑料舵盘的示意：臂朝 +X。尺寸是名义的（真尺寸待量），只用来看位置和算让位。"""
     L = keep or 14.0
     t = sc.horn_top
-    s = cz(3.5, 0.6, t) + bx(0, L - 2.5, -2.5, 2.5, t - 2.0, t) + cz(2.5, t - 2.0, t, x=L - 2.5)
+    tp = sc.horn_plate_t
+    up = (sc.horn_total - tp) / 2                                   # 示意按上下套筒一样高画
+    s = cz(3.0, t - tp - up, t + up) + bx(0, L - 2.5, -2.5, 2.5, t - tp, t) + cz(2.5, t - tp, t, x=L - 2.5)
     return s - cz(sc.spline_od / 2 + 0.05, -1, t + 1)
 
 
@@ -428,7 +452,7 @@ def shoulder_module():
     # 舵机正面 4 个 PA2.0 孔
     for dx in sts.mount_x:
         for sy in (-1, 1):
-            s -= cx(tol.pa2_clear / 2, -L.panel_t - 1, 1, y=sy * sts.mount_y / 2, z=z1 - dx)
+            s -= cx(tol.pa2_clear / 2, -L.panel_t - 1, 1, y=sy * sts.mount_y / 2, z=sts.mount_ref - dx)
     # 4 颗 M3 安装螺丝：沉 2.5
     for sy in (-1, 1):
         for sz in (-1, 1):
@@ -453,7 +477,7 @@ def shoulder_cap():
     s = bevel(s, 1.2, lambda e: abs(e.center().X - u1) < 1e-6 and e.length > 100)
     for sy in (-1, 1):
         s += cx(1.45, -3.0, u0 + 0.5, y=sy * 14.75, z=0)
-        s -= cx(2.6, u0 - 0.1, u0 + 2.2, y=sy * sts.mount_y / 2, z=sts.axis_end - sts.mount_x[0])   # 让开两颗 PA2.0 的头
+        s -= cx(2.6, u0 - 0.1, u0 + 2.2, y=sy * sts.mount_y / 2, z=sts.mount_ref - sts.mount_x[0])   # 让开两颗 PA2.0 的头
     return one(s)
 
 
@@ -489,7 +513,7 @@ def upper_arm():
     s -= bx(u1 - 1.2, u1 + 0.1, -sts.width / 2 + 4.5, sts.width / 2 - 4.5, ze + sts.step_x - 1.0, zs + G)
     for dx in sts.mount_x:
         for sy in (-1, 1):
-            s -= cx(tol.pa2_clear / 2, u0 - 1, u1 + 1, y=sy * sts.mount_y / 2, z=ze + dx)
+            s -= cx(tol.pa2_clear / 2, u0 - 1, u1 + 1, y=sy * sts.mount_y / 2, z=-ap.upper_len - sts.mount_ref + dx)
             s -= cx(2.3, u0 - 1, u0 + L.plate_t - L.panel_web, y=sy * sts.mount_y / 2, z=ze + dx)     # 螺丝头底下留 3 厚，和肩那边一样
     for z in (zlo + L.pod_end / 2, zhi - L.pod_end / 2):
         for sy in (-1, 1):
@@ -500,46 +524,53 @@ def upper_arm():
     return one(s)
 
 
+def pod_floor_in():
+    """舵机舱盒底内表面的 u：大臂板外表面 + 舵机正面到背面 + 插头 + 余量。"""
+    return lay.plate_u + lay.plate_t + sts.t_back + sts.plug_h + lay.plug_gap
+
+
 def pod():
-    """肘舵机舱：开口朝大臂板的盒子。舵机背面到盒底留 plug_clear 走线、放插头；
+    """肘舵机舱：开口朝大臂板的盒子。舵机背面到盒底留 plug_h + plug_gap 走线、放插头；
     两头端壁内侧各有一道竖线槽，线从舱底顺着槽走到出线缺口。"""
     L = lay
     u0 = L.plate_u + L.plate_t
     pw, ze, zs, zlo, zhi = _pod_dims()
-    uf_in = u0 + sts.t_body + sts.bump_rear + sts.plug_clear         # 盒底内表面
+    uf_in = pod_floor_in()                                           # 盒底内表面
     u1 = uf_in + L.pod_floor
     s = bx(u0, u1, -pw, pw, zlo, zhi)
     s = fillet(s.edges().filter_by(Axis.X), 5.0)
     s = bevel(s, 1.5, lambda e: abs(e.center().X - u1) < 1e-6)
     w = sts.width / 2 + G
     s -= bx(u0 - 1, uf_in, -w, w, ze - G, zs + G)
-    # 四角的顶柱：顶住舵机背面，舵机不会往外窜（靠肩那头顶主体背面，靠肘那头顶薄的那一段）
+    # 四角的顶柱：顶住舵机背面，舵机不会往外窜
     d = (sts.t_body - sts.t_shaft_end) / 2
     for sy in (-1, 1):
-        s += bx(u0 + sts.t_body + 0.4, uf_in + 0.1, sy * w, sy * (w - 3), zs + G - 3, zs + G)
-        s += bx(u0 + sts.t_body - d + 0.4, uf_in + 0.1, sy * w, sy * (w - 3), ze - G, ze - G + 3)
+        # 两头都按实测的背面最远处 33 + 0.4 算，不依赖出轴那一段有多厚（没量）。那一段薄的话肘端那对顶柱就离开 1.5 左右，
+        # 舵机靠 4 颗螺丝固定，顶柱只是兜底
+        s += bx(u0 + sts.t_back + 0.4, uf_in + 0.1, sy * w, sy * (w - 3), zs + G - 3, zs + G)
+        s += bx(u0 + sts.t_back + 0.4, uf_in + 0.1, sy * w, sy * (w - 3), ze - G, ze - G + 3)
     for z in (zlo + L.pod_end / 2, zhi - L.pod_end / 2):             # 4 个铜螺母
         for sy in (-1, 1):
             s -= cx(tol.insert_d / 2, u0 - 1, u0 + tol.insert_depth, y=sy * 8.5, z=z)
     s -= bx(u0 - 1, u0 + 4.5, -3.5, 3.5, zhi - L.pod_end - 1, zhi + 1)       # 线口：往肩膀
     s -= bx(u0 - 1, u0 + 4.5, -3.5, 3.5, zlo - 1, zlo + L.pod_end + 1)       # 线口：往小臂
-    # 竖线槽：插头在舵机背面（舱底那 10 mm 里），出线缺口在贴大臂板那 4.5 mm，中间隔着 28 mm 的实心端壁，
+    # 竖线槽：插头在舵机背面（舱底那 13.4 mm 里），出线缺口在贴大臂板那 4.5 mm，中间隔着 30 多 mm 的实心端壁，
     # 端壁离舵机端面只有 servo_gap，线过不去。所以两头端壁内侧各挖一道槽，从舱底一直通到出线缺口
     if L.pod_wire_d > 0:
         hw = L.pod_wire_w / 2
         s -= bx(u0 - 1, uf_in, -hw, hw, zs + G - 0.01, zs + G + L.pod_wire_d)   # 往肩膀那头
         s -= bx(u0 - 1, uf_in, -hw, hw, ze - G - L.pod_wire_d, ze - G + 0.01)   # 往小臂那头
-    s -= cx(4.05, u1 - 2.2, u1 + 1, z=-ap.upper_len)                         # 肘盖的插孔
+    s -= cx(4.05, u1 - 1.8, u1 + 1, z=-ap.upper_len)                         # 肘盖的插孔（深 1.8，底下留 0.6，不再是一层膜）
     return one(s)
 
 
 def elbow_cap():
     """橙色肘盖：压在舵机舱外表面、对着肘轴的圆片。"""
     L = lay
-    u1 = L.plate_u + L.plate_t + sts.t_body + sts.bump_rear + sts.plug_clear + L.pod_floor
+    u1 = pod_floor_in() + L.pod_floor
     s = cx(11.0, u1, u1 + 2.4, z=-ap.upper_len)
     s = bevel(s, 0.8, lambda e: abs(e.center().X - u1 - 2.4) < 1e-6)
-    s += cx(3.95, u1 - 2.0, u1 + 0.1, z=-ap.upper_len)
+    s += cx(3.95, u1 - 1.6, u1 + 0.1, z=-ap.upper_len)
     return one(s)
 
 
@@ -657,7 +688,7 @@ def link_a(side):
     s -= cz(tol.pin_loose / 2, z0 - 1, z1 + 1, y=ap.link_len)                    # 前端的销孔
     if side > 0:
         s -= cz(2.3, z0 - 1, z1 + 1)                                             # 够得到舵盘中心螺丝
-        s -= cz(4.3, z0 - 0.01, z0 + 1.0)                                        # 舵盘中间凸出来一点也不顶
+        s -= cz(4.3, z0 - 0.01, z0 + SC_SLEEVE_UP + 0.25)                       # 舵盘上面的套筒：按最多凸 2.54 让位，剩 1.6 厚
         s -= bx(-tol.m2_clear / 2, tol.m2_clear / 2, 3.5, sc.horn_keep + 1.0, z0 - 1, z1 + 1)   # 舵盘螺丝的长缝
         s -= bx(-2.2, 2.2, 3.5 - 1.0, sc.horn_keep + 2.0, z1 - 0.8, z1 + 1)      # 螺丝头沉 0.8
     else:
@@ -798,7 +829,8 @@ def wrist_cap():
     """橙色手腕盖：盖住手腕叉上片中间拧舵盘螺丝的孔。"""
     L = lay
     s = cz(6.5, L.y_arm1, L.y_arm1 + 0.85)
-    s += cz(4.15, L.y_arm1 - 3.0, L.y_arm1 + 0.01)
+    # 插进上片中间孔里的短管：舵盘上面的套筒最多凸到上片里 2.54，加上中心螺丝的头，所以只插 1.6 深、中间空 4.6
+    s += cz(4.15, L.y_arm1 - 1.6, L.y_arm1 + 0.01) - cz(2.3, L.y_arm1 - 2.0, L.y_arm1 - 0.0)
     return Pos(-L.hand_off, 0, 0) * one(s)
 
 

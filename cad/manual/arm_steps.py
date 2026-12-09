@@ -186,8 +186,10 @@ def s02():
 # =====================================================================================
 EZ = -ap.upper_len
 U1 = L.plate_u + L.plate_t
-PORT_U = U1 + sts.t_body + sts.bump_rear
-PORT_Z = EZ + 24.0
+PORT_U = U1 + sts.t_back
+PORT_Z = EZ + sts.conn_x                     # 插座中线（实测离输出轴 13.95，往肩那头）
+PLUG_T = sts.plug_h - 4.0                     # 插头本体露出背面多高；再加上线弯就是实测的 12.4
+WIRE_U = PORT_U + sts.plug_h - 1.5            # 线弯过去以后走的高度
 
 
 def _plugs(sc, state="new", offset=(0, 0, 0), routed=False):
@@ -199,11 +201,11 @@ def _plugs(sc, state="new", offset=(0, 0, 0), routed=False):
             # 顺着舵机背面走到头，贴着舵机端面下来（舱扣上以后这一段在竖线槽里），到大臂板再往外
             zend = (AP.ZS if zdir > 0 else AP.ZE) + zdir * (A.G + 1.6)
             yy = y * 0.4
-            pts = [(PORT_U + 2, y, PORT_Z), (PORT_U + 6, y, PORT_Z + zdir * 6), (PORT_U + 6, yy, zend), (U1 + 2.4, yy, zend),
+            pts = [(PORT_U + PLUG_T, y, PORT_Z), (WIRE_U, y, PORT_Z + zdir * 6), (WIRE_U, yy, zend), (U1 + 2.4, yy, zend),
                    (U1 + 2.4, yy, zend + zdir * 22)]
         else:
-            pts = [(PORT_U + 2, y, PORT_Z), (PORT_U + 16, y, PORT_Z), (PORT_U + 26, y, PORT_Z + zdir * 14), (PORT_U + 30, y, PORT_Z + zdir * 34)]
-        plug = Pos(PORT_U + 2.5, y, PORT_Z) * Box(5, 7.5, 5)
+            pts = [(PORT_U + PLUG_T, y, PORT_Z), (PORT_U + 16, y, PORT_Z), (PORT_U + 26, y, PORT_Z + zdir * 14), (PORT_U + 30, y, PORT_Z + zdir * 34)]
+        plug = Pos(PORT_U + PLUG_T / 2, y, PORT_Z) * Box(PLUG_T, 7.5, 5)
         out.append(sc.add(name, plug + cable(pts), "black" if sy < 0 else "brown", state, offset))
     return out
 
@@ -249,7 +251,7 @@ def s05():
     sc.label(1, "肘舵机舱\n开口朝下扣", (U1 + 58 + 30, -AP.PW, EZ))
     sc.label(2, "舱两头：里面一道竖线槽\n底下一个出线缺口", (U1 + 58 + 2, 0, AP.ZHI))
     sc.label(3, "M3×8 ×4\n拧进舱上的铜螺母", o["pod_screws"][0])
-    sc.label(4, "两根线先理好：顺着背面\n走到头，贴着端面下来", (PORT_U + 6, -1.8, PORT_Z + 14))
+    sc.label(4, "两根线先理好：顺着背面\n走到头，贴着端面下来", (WIRE_U, -1.8, PORT_Z + 14))
     return sc
 
 
@@ -262,11 +264,11 @@ def s05b():
     sc.add("plate", P["upper_arm"] & half & (Pos(U1 - 3, 0, EZ + 10) * Box(6.2, 200, 72)), C["upper_arm"], "ctx")
     sc.add("servo", P["servo_el"] & half, "dark", "ctx")
     sc.add("pod", P["pod"] & half, C["pod"], "new")
-    sc.add("plug", Pos(PORT_U + 2.5, 2.0, PORT_Z) * Box(5, 4, 9), "white", "new")
-    y, uw = 1.6, PORT_U + 6
+    sc.add("plug", Pos(PORT_U + PLUG_T / 2, 2.0, PORT_Z) * Box(PLUG_T, 4, 9), "white", "new")
+    y, uw = 1.6, WIRE_U
     zs, ze = AP.ZS + A.G + 1.6, AP.ZE - A.G - 1.6
-    sc.add("w_sh", cable([(PORT_U + 3, y, PORT_Z + 3), (uw, y, PORT_Z + 8), (uw, y, zs), (U1 + 2.4, y, zs), (U1 + 2.4, y, AP.ZHI + 12)]), "red", "new")
-    sc.add("w_fa", cable([(PORT_U + 3, y, PORT_Z - 3), (uw, y, PORT_Z - 8), (uw, y, ze), (U1 + 2.4, y, ze), (U1 + 2.4, y, AP.ZLO - 12)]), "green", "new")
+    sc.add("w_sh", cable([(PORT_U + PLUG_T, y, PORT_Z + 2), (uw, y, PORT_Z + 7), (uw, y, zs), (U1 + 2.4, y, zs), (U1 + 2.4, y, AP.ZHI + 12)]), "red", "new")
+    sc.add("w_fa", cable([(PORT_U + PLUG_T, y, PORT_Z - 2), (uw, y, PORT_Z - 7), (uw, y, ze), (U1 + 2.4, y, ze), (U1 + 2.4, y, AP.ZLO - 12)]), "green", "new")
     sc.label(1, "去肩的线\n（往圆柱那头）", (U1 + 2.4, 0, AP.ZHI + 10), side="L")
     sc.label(2, "竖线槽：线贴着\n舵机的端面下来", (U1 + 20, 0, zs), side="L")
     sc.label(3, "插头在舵机背面\n和舱底之间", (PORT_U + 3, 0, PORT_Z), side="L")
@@ -582,8 +584,8 @@ def s22():
     return sc
 
 
-SH_BACK = -L.panel_web - D - sts.t_body - sts.bump_rear          # 肩舵机背面的 X
-SH_PORT_Z = -24.0
+SH_BACK = -L.panel_web - sts.t_back         # 肩舵机背面的 X
+SH_PORT_Z = -sts.conn_x
 
 
 @scene("手臂-23-肩舵机背面插线")
@@ -592,8 +594,8 @@ def s23():
     P = AP.local("A")
     add(sc, P, "shoulder_module servo_sh")
     y = -4.5
-    plug = Pos(SH_BACK - 2.5, y, SH_PORT_Z) * Box(5, 7.5, 5)
-    w = sc.add("wire", plug + cable([(SH_BACK - 2, y, SH_PORT_Z), (SH_BACK - 16, y, SH_PORT_Z), (SH_BACK - 24, y, SH_PORT_Z - 14), (SH_BACK - 26, y, SH_PORT_Z - 40)]),
+    plug = Pos(SH_BACK - PLUG_T / 2, y, SH_PORT_Z) * Box(PLUG_T, 7.5, 5)
+    w = sc.add("wire", plug + cable([(SH_BACK - PLUG_T, y, SH_PORT_Z), (SH_BACK - 16, y, SH_PORT_Z), (SH_BACK - 24, y, SH_PORT_Z - 14), (SH_BACK - 26, y, SH_PORT_Z - 40)]),
                "black", "new", (-14, 0, 0))
     sc.arrow((SH_BACK - 18, y - 12, SH_PORT_Z), (SH_BACK - 4, y - 12, SH_PORT_Z), width=11)
     sc.label(1, "去转接板的线", (SH_BACK - 14 - 25, y, SH_PORT_Z - 30))
