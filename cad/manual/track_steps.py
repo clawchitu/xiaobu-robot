@@ -249,10 +249,11 @@ def s01():
 @scene("履带-02-链节三档怎么分")
 def s02():
     sc = Scene("", view=(-90, 62), pad=(0.06, 0.06, 0.12, 0.30), tag="2  数小坑，分三档")
+    v2 = ((2.25, 2.15), (2.3, 2.2), (2.35, 2.25))                      # 盘 1 第二轮（cad/stage1/export.py 的 LINK_V2）
     for g, x in ((1, 0.0), (2, 30.0), (3, 60.0)):
         sc.add("link%d" % g, Pos(x, 0, 0) * link(g), "blue", "new")
         sc.mark("ring", (x + P / 2, 11, tp.plate_t), r=44 + 6 * g)
-        sc.note("%d 个坑\n销孔 %.1f" % (g, 2.0 + g / 10), (x + P / 2, -19, 0), dy=120, size=40)
+        sc.note("%d 个坑\n松 %.2f 紧 %.2f" % ((g,) + v2[g - 1]), (x + P / 2, -19, 0), dy=120, size=40)
     return sc
 
 

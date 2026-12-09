@@ -19,8 +19,9 @@ class TrackParams:
     barrel_r: float = 2.75       # 铰链筒半径（外径 5.5）
     pin_d: float = 2.0           # 钢销直径
     pin_len: float = 36.0
-    hole_tight: float = 2.0      # 外侧两个筒的孔：销压进去不跑
-    hole_loose: float = 2.2      # 其余筒的孔：销在里面转（三档 2.1 / 2.2 / 2.3）
+    hole_tight: float = 2.0      # 外侧两个筒的孔：销压进去不跑。第一轮（盘 1）的 2.0 实测插不进（P1S 打 PETG 小孔约缩 0.2 到 0.25），
+    #                              第二轮（盘 1v2）试 2.15 / 2.2 / 2.25。试完改这里，再重出盘 5
+    hole_loose: float = 2.2      # 其余筒的孔：销在里面转。第一轮 2.1 / 2.2 / 2.3 里只有 2.3 能自由转；第二轮试 2.25 / 2.3 / 2.35
     gap_x: float = 0.4           # 相邻两节之间沿前进方向的缝
     gap_y: float = 0.25          # 铰链筒之间的侧向缝
     lug_out: float = 6.5         # 前端外侧两个筒的宽

@@ -52,6 +52,9 @@ def coupon_set():
     return items
 
 
+LINK_V2 = ((2.25, 2.15), (2.3, 2.2), (2.35, 2.25))     # 盘 1 第二轮：(松孔, 紧孔)，1 / 2 / 3 个坑
+
+
 def plates():
     tp, rp = T.TrackParams(), T.RigParams()
     P = {}
@@ -63,6 +66,14 @@ def plates():
         items += [("链节-销孔%.1f-%d点-%d" % (d, g, k + 1), lk) for k in range(4)]
     items += [("试装驱动轮-间隙%.1f" % c, T.test_sprocket(tp, c)) for c in (0.2, 0.3, 0.4)]
     P["盘1-履带三档对比-PETG哑光黑-0.4喷头"] = (items, BLACK)
+    # 盘 1 第二轮（12-09）：第一轮 HF 黑打的松孔 2.3 能转、紧孔 2.0 插不进。这一轮松孔、紧孔一起分三档，
+    # 一档里松紧配好（1 个坑：松 2.25 紧 2.15；2 个坑：松 2.3 紧 2.2；3 个坑：松 2.35 紧 2.25），各 4 节
+    items = []
+    for g, (dl, dt) in enumerate(LINK_V2, 1):
+        lk = T.link(T.TrackParams(hole_loose=dl, hole_tight=dt), g)
+        items += [("链节-松%.2f紧%.2f-%d点-%d" % (dl, dt, g, k + 1), lk) for k in range(4)]
+    items += [("试装驱动轮-间隙%.1f" % c, T.test_sprocket(tp, c)) for c in (0.2, 0.3, 0.4)]
+    P["盘1v2-链节松紧孔三档-PETG哑光黑-0.4喷头"] = (items, BLACK)
     P["盘2-公差试片-PETG哑光黑-0.4喷头"] = (coupon_set(), BLACK)
     P["盘3-公差试片-哑光PLA深灰-0.4喷头"] = (coupon_set(), GRAY)
     P["盘4-履带试验架-PETG哑光黑-0.4喷头"] = ([("试验架", T.rig(tp, rp)), ("张紧滑块", T.slider(tp, rp)), ("轴承隔套", T.bearing_spacer(tp)),
