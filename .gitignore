@@ -1,0 +1,12 @@
+# Python 缓存
+__pycache__/
+*.pyc
+.venv/
+
+# 网上收集的参考资料（别人的图、文档摘录），只留本地，不进仓库
+refs/
+
+# 从 Markdown 生成的 Word，旧版留本地
+*.docx
+
+.DS_Store

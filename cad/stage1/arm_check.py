@@ -1,0 +1,357 @@
+"""手臂的自查：python arm_check.py [parts|fit|poses|sweep|reach|torque|wire|all]
+parts  每个零件：打印姿态的外包尺寸、是不是一个实体、悬空面有多少
+fit    装好以后有没有两件叠在一起
+poses  几个姿态下各节之间的最小间隙
+sweep  肩、肘、手腕、夹爪各自能转多大
+reach  桌面高度上夹得到多远
+torque 手里 100 克举平，肩和肘要出多大力
+wire   肘舵机到肩舵机那根线，各个肩角度下要多长
+"""
+import itertools
+import math
+import sys
+
+from build123d import Box, Compound, Pos
+
+import arm
+from arm import ap, lay, sc, sts
+
+TABLE_Z = -ap.shoulder_z
+RHO = {"gray": 1.24, "orange": 1.24, "black": 1.27}       # g/cm3
+FILL = 0.75                                                # 4 层壁 + 填充，小件接近实心；估重量用
+
+
+def overhang(s, z_min=0.25):
+    """打印姿态下，朝下而且比 45 度还平的面有多少（mm2），不算贴热床的那一面。桥和悬臂都算在里面，要人看。"""
+    verts, tris = s.tessellate(0.05, 0.3)
+    area, zs = 0.0, {}
+    for a, b, c in tris:
+        p, q, r = verts[a], verts[b], verts[c]
+        n = (q - p).cross(r - p)
+        A = n.length / 2
+        if A < 1e-9:
+            continue
+        nz = n.Z / (2 * A)
+        zc = (p.Z + q.Z + r.Z) / 3
+        if nz < -0.72 and zc > z_min:
+            area += A
+            k = round(zc, 1)
+            zs[k] = zs.get(k, 0.0) + A
+    return area, zs
+
+
+def check_parts():
+    print("== 零件（打印姿态） ==")
+    tot = {}
+    for name, s, mat, layer, face in arm.printable():
+        b = s.bounding_box()
+        ov, zs = overhang(s)
+        big = sorted(zs.items(), key=lambda kv: -kv[1])[:3]
+        m = s.volume / 1000 * RHO[mat] * FILL
+        tot[(mat, layer)] = tot.get((mat, layer), 0.0) + m
+        ok = arm.valid(s) and len(s.solids()) == 1 and max(b.size.X, b.size.Y, b.size.Z) < 256 and abs(b.min.Z) < 1e-6
+        print("%-10s %s %5.1f×%5.1f×%5.1f  %5.1f cm3 约%3.0f g  %s %.2f  悬空面 %4.0f mm2 %s" % (
+            name, "好" if ok else "有问题", b.size.X, b.size.Y, b.size.Z, s.volume / 1000, m, mat, layer, ov,
+            " ".join("z%.1f:%.0f" % kv for kv in big)))
+    for k, v in tot.items():
+        print("   合计 %s %.2f: 约 %.0f g" % (k[0], k[1], v))
+
+
+def overlaps(parts, tol=0.02):
+    out = []
+    for (n1, r1, s1), (n2, r2, s2) in itertools.combinations(parts, 2):
+        b1, b2 = s1.bounding_box(), s2.bounding_box()
+        if (b1.min.X > b2.max.X or b2.min.X > b1.max.X or b1.min.Y > b2.max.Y or b2.min.Y > b1.max.Y
+                or b1.min.Z > b2.max.Z or b2.min.Z > b1.max.Z):
+            continue
+        c = s1 & s2
+        v = c.volume if c is not None else 0.0
+        if v > tol:
+            out.append((n1, n2, v))
+    return out
+
+
+def table():
+    return Pos(60, 60, TABLE_Z - 5) * Box(400, 500, 10)
+
+
+def comp(g, skip=()):
+    return Compound(children=[s for n, r, s in g if n not in skip])
+
+
+def clearances(pose, with_bracket=True):
+    """不相邻的几节之间的最小距离，和到桌面的距离。相邻两节（中间是关节）只查有没有叠。"""
+    g = arm.groups(pose, with_bracket)
+    A, U, F, H = (comp(g[k]) for k in "AUFH")
+    T = table()
+    d = {"A-F": A.distance_to(F), "A-H": A.distance_to(H), "U-H": U.distance_to(H),
+         "桌-U": T.distance_to(U), "桌-F": T.distance_to(F), "桌-H": T.distance_to(H)}
+    # 相邻两节：大臂（不算肩毂和舵盘）对小臂以外的东西没有意义，这里只看叠不叠
+    ov = overlaps(g["A"] + g["U"] + g["F"] + g["H"])
+    return d, ov
+
+
+POSES = {
+    "收起": arm.STOW,
+    "预览的收纳姿态（做不到，留着对比）": (60.0, 270.0, 15.0, 3.0),
+    "向前伸直": (90.0, 90.0, 0.0, 30.0),
+    "举平夹着东西": (90.0, 90.0, 0.0, 20.0),
+    "桌面抓取-近 80": (106.0, 2.0, 0.0, 30.0),
+    "桌面抓取-远 150": (93.0, 32.0, 0.0, 30.0),
+    "举高": (150.0, 170.0, 0.0, 30.0),
+}
+
+
+def check_fit():
+    print("== 装好以后叠不叠（向前伸直，夹爪 0 / 30 / 62）==")
+    for grip in (0.0, 30.0, 62.0):
+        ov = overlaps(arm.assembly((90.0, 90.0, 0.0, grip)))
+        print("  夹爪 %2.0f：" % grip, "没有叠" if not ov else ov)
+
+
+def check_poses():
+    print("== 各姿态的最小间隙（mm；0 = 碰上了）==")
+    for name, pose in POSES.items():
+        d, ov = clearances(pose)
+        print("  %-10s %s  " % (name, pose), "  ".join("%s %.1f" % kv for kv in d.items()), "" if not ov else "  叠：%s" % ov)
+
+
+def _pts(solids):
+    import numpy as np
+    out = []
+    for s in solids:
+        v, _ = s.tessellate(0.1, 0.4)
+        out += [(q.X, q.Y, q.Z) for q in v]
+    return np.array(out)
+
+
+def _rx(deg):
+    import numpy as np
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+
+
+def _ry(deg):
+    import numpy as np
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+
+
+class Cloud:
+    """各节的顶点云，用来快速算“最低点在哪”。精确的间隙另外用实体算。"""
+
+    def __init__(self, grip=30.0):
+        import numpy as np
+        self.np = np
+        self.grip = grip
+        self.U = _pts([arm.part("upper_arm"), arm.part("pod"), arm.part("elbow_cap")])
+        self.F = _pts([arm.part("forearm")])
+        self.H = _pts([s for n, r, s in arm.hand_parts(grip, True)])
+        a = arm.grip_angle(grip) * arm.D2R
+        ah = lay.hs + ap.link_len * math.cos(a)
+        g = grip / 2
+        self.pad = np.array([(sx * g, ah + h, y) for sx in (-1, 1) for h in (arm.PAD_H0, arm.PAD_H1) for y in (-9.0, 9.0)])
+        self.tip = np.array([(0.0, ah + arm.PAD_H1 - 6.0, 0.0)])       # 糖在哪：垫子前端往回 6 mm
+
+    def place(self, th1, th2, wrist=0.0):
+        np = self.np
+        e = np.array([0.0, ap.upper_len * math.sin(math.radians(th1)), -ap.upper_len * math.cos(math.radians(th1))])
+        RU, RF = _rx(th1), _rx(th2)
+        RH = RF @ _ry(wrist) @ _rx(-90)
+        oH = e + RF @ np.array([lay.uf, 0, -ap.fore_len]) + RF @ _ry(wrist) @ np.array([lay.hand_off, 0, 0])
+        f = lambda P, R, o: P @ R.T + o                                   # noqa: E731
+        return f(self.U, RU, 0), f(self.F, RF, e), f(self.H, RH, oH), f(self.pad, RH, oH), f(self.tip, RH, oH)[0]
+
+
+def reach_set(grip=30.0, wrist=0.0, lo=1.0, pad_max=5.0, step=1.0):
+    """桌面抓取的姿态：所有会动的件都比桌面高 lo 以上，垫子最低处离桌面不超过 pad_max。返回 [(糖的前后位置Y, th1, th2, 最低点)]。"""
+    c = Cloud(grip)
+    out = []
+    th1 = -70.0
+    while th1 <= 120.0:
+        th2 = th1 - arm.ELBOW_MAX
+        while th2 <= th1 + arm.ELBOW_MAX:
+            U, F, H, pad, tip = c.place(th1, th2, wrist)
+            zmin = min(U[:, 2].min(), F[:, 2].min(), H[:, 2].min()) - TABLE_Z
+            if zmin >= lo and pad[:, 2].min() - TABLE_Z <= pad_max and H[:, 1].min() > 36.0:
+                out.append((tip[1], th1, th2, zmin, tip[0]))
+            th2 += step
+        th1 += step
+    return out
+
+
+def check_reach():
+    print("== 桌面高度上夹得到多远（夹爪张开 30，手腕不偏；Y 是糖离肩轴往前多少）==")
+    rs = reach_set()
+    if not rs:
+        print("  够不到桌面")
+        return
+    ys = sorted(r[0] for r in rs)
+    print("  能夹的范围：往前 %.0f 到 %.0f mm（共 %d 个姿态）" % (ys[0], ys[-1], len(rs)))
+    for target in (80, 100, 115, 130, 150):
+        cand = [r for r in rs if abs(r[0] - target) < 1.5]
+        if not cand:
+            print("  往前 %3d：够不到" % target)
+            continue
+        # 同一个位置挑手最竖的（小臂最接近朝下），抓得稳
+        best = min(cand, key=lambda r: abs(((r[2] + 180) % 360) - 180))
+        d, ov = clearances((best[1], best[2], 0.0, 30.0))
+        print("  往前 %3d：大臂 %4.0f 度、小臂 %4.0f 度（肘折 %4.0f），最低点离桌面 %.1f，离支架 %.1f，横向 u=%.0f%s" % (
+            target, best[1], best[2], best[2] - best[1], best[3], min(d["A-F"], d["A-H"]), best[4], "  叠：%s" % ov if ov else ""))
+
+
+MASS = {"ph_servo_shoulder": sts.mass, "ph_servo_elbow": sts.mass, "ph_servo_wrist": sc.mass, "ph_servo_grip": sc.mass,
+        "shoulder_horn": 3.0, "elbow_horn": 3.0, "wrist_horn": 0.4, "grip_horn": 0.4, "pad_r": 0.8, "pad_l": 0.8}
+MAT = {"shell": "gray", "shell2": "gray", "accent": "orange", "dark": "black"}
+
+
+def masses(pose):
+    """每一节里每样东西的 (名字, 克, 重心)。打印件按体积 × 密度 × FILL 估；螺丝和线按一小团算。"""
+    g = arm.groups(pose, False)
+    out = {}
+    for k in "UFH":
+        rows = []
+        for n, role, s in g[k]:
+            c = s.center()
+            if n in MASS:
+                m = MASS[n]
+            elif role == "metal":
+                m = s.volume / 1000 * 7.9
+            else:
+                m = s.volume / 1000 * RHO[MAT.get(role, "gray")] * FILL
+            rows.append((n, m, (c.X, c.Y, c.Z)))
+        out[k] = rows
+    U, F, H = arm.frames(*pose[:3])
+    e = (U * Pos(lay.plate_u, 0, -ap.upper_len)).position
+    w = (F * Pos(lay.uf, 0, -ap.fore_len)).position
+    out["U"].append(("肩毂的 4 颗 M3×30", 7.6, (10.0, 0.0, 0.0)))
+    out["U"].append(("肘那一圈的螺丝、铜螺母、线", 14.0, (e.X + 15, e.Y, e.Z)))
+    out["F"].append(("肘毂的 4 颗 M3×20", 5.6, (lay.uf, e.Y, e.Z)))
+    out["F"].append(("小臂里的线和螺丝", 4.0, ((e.X + w.X) / 2, (e.Y + w.Y) / 2, (e.Z + w.Z) / 2)))
+    out["H"].append(("手上的螺丝和线", 3.0, (w.X, w.Y, w.Z)))
+    return out, (e.X, e.Y, e.Z)
+
+
+def check_torque(load=100.0):
+    print("== 手里 %d 克举平（大臂、小臂都水平朝前），肩和肘要出多大力 ==" % load)
+    pose = (90.0, 90.0, 0.0, 20.0)
+    m, e = masses(pose)
+    gp = arm.grasp_point(*pose)
+    tot = {k: sum(r[1] for r in m[k]) for k in m}
+    print("  估重：大臂这一节 %.0f g（含肘舵机），小臂 %.0f g（含手腕舵机），手 %.0f g（含夹爪舵机）；肩舵机以外会动的一共 %.0f g" % (
+        tot["U"], tot["F"], tot["H"], sum(tot.values())))
+    print("  夹持中心离肩轴 %.0f mm，离肘轴 %.0f mm" % (gp[1], gp[1] - e[1]))
+    sh = sum(r[1] * r[2][1] for k in m for r in m[k]) / 10000.0            # g·mm → kg·cm
+    el = sum(r[1] * (r[2][1] - e[1]) for k in "FH" for r in m[k]) / 10000.0
+    shl, ell = load * gp[1] / 10000.0, load * (gp[1] - e[1]) / 10000.0
+    for name, own, ld in (("肩", sh, shl), ("肘", el, ell)):
+        t = own + ld
+        print("  %s：手臂自重 %.1f + 负载 %.1f = %.1f kg·cm；堵转 %.1f，是它的 %.1f 倍；按 1/3 堵转长时间撑（%.1f），是它的 %.1f 倍" % (
+            name, own, ld, t, sts.stall_kgcm, sts.stall_kgcm / t, sts.stall_kgcm / 3, sts.stall_kgcm / 3 / t))
+    # 手腕：举平时手腕轴是竖的，不吃力。最吃力是小臂朝下（手腕轴水平）再把手往一边摆
+    mh = xh = hh = 0.0
+    for n, role, sld in arm.hand_parts(20.0, True):
+        c = sld.center()
+        mm = MASS.get(n, sld.volume / 1000 * (7.9 if role == "metal" else RHO[MAT.get(role, "gray")] * FILL))
+        mh, xh, hh = mh + mm, xh + mm * (c.X + lay.hand_off), hh + mm * c.Y
+    xh, hh = xh / mh, hh / mh
+    for w in (0.0, 60.0):
+        cw, sw = math.cos(math.radians(w)), math.sin(math.radians(w))
+        t = (mh * (xh * cw + hh * sw) + load * (lay.hand_off * cw + arm.grasp_d(20.0) * sw)) / 10000.0
+        print("  手腕（SC09，堵转 %.1f）：小臂朝下、手摆 %2.0f 度时 %.2f kg·cm，堵转是它的 %.1f 倍" % (sc.stall_kgcm, w, t, sc.stall_kgcm / t))
+    # 夹持力：舵机力矩经 1:1 的齿，连杆长 link_len
+    for frac in (1.0, 0.33):
+        f = sc.stall_kgcm * frac * 9.81 / (ap.link_len / 10.0) / 2          # 舵机力矩经 1:1 的齿分给两根连杆，每边一半
+        print("  夹持力（舵机出 %.0f%% 堵转力矩）：每边大约 %.1f N；垫子摩擦系数按 0.8 算，夹得住 %.0f 克" % (frac * 100, f, 2 * 0.8 * f / 9.81 * 1000))
+
+
+def check_sweep():
+    print("== 各关节能转多大 ==")
+    # 肘：手和大臂/舵机舱的距离只跟肘的折角有关
+    for sgn in (1, -1):
+        last = None
+        for phi in range(110, 151, 2):
+            g = arm.groups((90.0, 90.0 + sgn * phi, 0.0, 3.0), False)
+            d = comp(g["U"]).distance_to(comp(g["H"]))
+            if d < 2.0:
+                break
+            last = (phi, d)
+        print("  肘往%s折：到 %d 度还有 %.1f mm，再折就碰大臂；程序里限到 %d 度" % ("前" if sgn > 0 else "后", last[0], last[1], arm.ELBOW_MAX))
+    # 手腕：手和小臂（去掉手腕轴周围那一圈）的距离
+    far = arm.part("forearm") - arm.cy(lay.wrist_r + 0.6, -40, 40, x=lay.uf, z=-ap.fore_len)
+    for sgn in (1, -1):
+        last = None
+        for w in range(0, 131, 5):
+            g = arm.groups((90.0, 90.0, sgn * w, 30.0), False)
+            U, F, H = arm.frames(90.0, 90.0, 0.0)
+            d = min((F * far).distance_to(comp(g["H"])), comp(g["U"]).distance_to(comp(g["H"])))
+            if d < 1.0:
+                break
+            last = (w, d)
+        print("  手腕往%s摆：到 %d 度还有 %.1f mm" % ("里（朝身体）" if sgn > 0 else "外", last[0], last[1]))
+    # 夹爪：0 到 62 每 2 mm 查一遍叠不叠，齿的最小间隙
+    worst, bad = 9.0, []
+    for k in range(0, 63, 2):
+        hp = arm.hand_parts(float(k), True)
+        ov = overlaps(hp)
+        if ov:
+            bad.append((k, ov))
+        P = {n: s for n, r, s in hp}
+        worst = min(worst, P["link_a_r"].distance_to(P["link_a_l"]))
+    print("  夹爪 0 到 62：", "全程不叠" if not bad else "有叠 %s" % bad, "；两根带齿连杆之间最小 %.2f mm（就是齿的侧隙）" % worst)
+    for k in (0.0, 30.0, 62.0):
+        P = {n: s for n, r, s in arm.hand_parts(k, True)}
+        ds = {"连杆-连杆": P["link_a_r"].distance_to(P["link_b_r"]), "夹板-手掌": P["jaw_r"].distance_to(P["palm"]),
+              "外连杆框-手掌": P["link_b_r"].distance_to(P["palm"]), "外连杆框-底板": P["link_b_r"].distance_to(P["palm_plate"]),
+              "夹板-夹板": P["jaw_r"].distance_to(P["jaw_l"]), "垫-垫": P["pad_r"].distance_to(P["pad_l"])}
+        print("  夹爪 %2.0f（连杆 %.0f 度）：" % (k, arm.grip_angle(k)), "  ".join("%s %.1f" % kv for kv in ds.items()))
+
+
+def check_wire():
+    """肘舵机插口到肩舵机插口，线沿中心线要走多长。
+    路线：肘舵机背面 → 舱里的竖线槽 → 出线缺口 → 大臂外侧到扎带孔 → 绕过板边到内侧 → 立板开口下面的缺口 → 肩舵机背面。
+    插口位置按图纸的 conn_x（端子排中线离输出轴 12.5）；两头插头的弯、关节旁边留的弯另外加。"""
+    L, sts, bk = arm.lay, arm.sts, arm.bk
+    u1 = L.plate_u + L.plate_t
+    pw, ze, zs, zlo, zhi = arm._pod_dims()
+    ez = -ap.upper_len
+
+    def ln(pts):
+        return sum(math.dist(a, b) for a, b in zip(pts[:-1], pts[1:]))
+
+    pu = u1 + sts.t_body + sts.bump_rear                  # 肘舵机背面凸起的表面
+    zc = zs + arm.G + L.pod_wire_d / 2                    # 靠肩那头竖线槽的中线
+    in_pod = [(pu + 3, 0, ez + sts.conn_x), (pu + 6, 0, ez + sts.conn_x + 6), (pu + 6, 0, zc), (u1 + 2.4, 0, zc), (u1 + 2.4, 0, zhi)]
+    on_arm = [(u1 + 2.4, 0, zhi), (u1 + 1.5, 9.5, -22), (u1 + 1.5, pw + 1.5, -22), (L.plate_u - 1.5, pw + 1.5, -22), (L.plate_u - 1.5, 9.5, -22)]
+    xb = -L.panel_t - bk.wall_t
+    notch = (xb - 3, 0, sts.axis_end - sts.length - 8)
+    sh_back = -L.panel_web - sts.t_body - sts.bump_rear
+    behind = [notch, (xb - 14, 3, -sts.conn_x - 16), (sh_back - 3, 0, -sts.conn_x)]
+    fixed = ln(in_pod) + ln(on_arm) + ln(behind)
+    print("== 肘到肩的线要多长（mm，沿中心线，不含插头的弯和留的余量）==")
+    print("  舱里 %.0f（其中竖线槽 %.0f）  出舱到大臂内侧扎带孔 %.0f  立板缺口到肩舵机插口 %.0f" % (
+        ln(in_pod), pu + 6 - (u1 + 2.4), ln(on_arm), ln(behind)))
+    for th in (-30, 0, 30, 60, 90, 120, 150, 180):
+        U, _, _ = arm.frames(float(th), 0.0, 0.0)
+        tie = tuple((U * Pos(L.plate_u - 1.5, 9.5, -22)).position)
+        free = ln([tie, (6, 4, notch[2] + 2), notch])
+        print("  大臂 %4d 度：肩前面活动的那一段 %3.0f，合计 %3.0f；加两头插头的弯各 5：%3.0f" % (th, free, fixed + free, fixed + free + 10))
+    print("  自带的线 %.0f（图纸）" % sts.cable_len)
+
+
+if __name__ == "__main__":
+    what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if what in ("parts", "all"):
+        check_parts()
+    if what in ("fit", "all"):
+        check_fit()
+    if what in ("poses", "all"):
+        check_poses()
+    if what in ("sweep", "all"):
+        check_sweep()
+    if what in ("reach", "all"):
+        check_reach()
+    if what in ("torque", "all"):
+        check_torque()
+    if what in ("wire", "all"):
+        check_wire()

@@ -1,0 +1,1018 @@
+"""阶段 1 的右手臂：肩模块、大臂、肘舵机舱、小臂、手掌、夹爪、桌面支架。
+
+单位 mm。每个零件都按“打印时的摆放”建模：Z=0 是贴热床的那一面。
+装配用的手臂坐标（和 cad/robot.py 的 build_arm 一样）：原点在肩轴和安装面的交点，
+X 向外（肩轴方向，文中叫 u），Y 向前，Z 向上；角度从“朝下”量起、向前为正。
+
+这个文件的前半部分是参数：舵机的真实尺寸（每个数都写了来源）、公差、手臂自己的尺寸。
+舵机尺寸分三种：
+  [图纸]  官方图纸上标了数字的，可以当定位基准。
+  [量图]  官方图纸上画了但没标数字，按像素量的，误差约 ±0.5。只用来留空间，不当基准。
+  [待量]  查不到。设计不依赖它；名义值只为了把图画出来，到货后量了再改。
+"""
+import math
+from dataclasses import dataclass
+
+D2R = math.pi / 180
+
+
+# ---------------- 舵机和板子的真实尺寸 ----------------
+@dataclass
+class STS3215:
+    """飞特 STS3215（ST3215）。
+    来源 A：飞特 ST-3215-C047 产品规格书 A/0（2023-7-20）第 6 页外观尺寸、第 7 页配件、第 8 页包装。
+            https://files.seeedstudio.com/products/Feetech/108090003_FEETECH_ST-3215-C047-Datasheet.pdf
+            （C047 是 12V 版，和 7.4V 版 C001 同一个壳。）
+    来源 B：微雪 ST3215 Servo 文档的尺寸图。https://docs.waveshare.com/ST3215_Servo
+    局部坐标（下面 sts_body 用的）：输出轴沿 +Z，轴心在原点；壳体的长方向沿 X，长的那一头在 -X；
+    Z=0 是出轴那一头的壳面（厚 29 的那一段的正面）。"""
+    length: float = 45.22        # [图纸 A 45.23 / B 45.22] 壳长
+    width: float = 24.72         # [图纸 A 24.73 / B 24.72] 壳宽
+    axis_end: float = 10.11      # [图纸 B] 输出轴离近的那一端
+    t_shaft_end: float = 29.0    # [图纸 A、B] 出轴那一头的壳厚
+    t_body: float = 32.0         # [图纸 A、B] 主体厚：正面、背面各比出轴那一头高 1.5
+    t_total: float = 35.0        # [图纸 A、B] 含正面标签凸起和背面凸起的总厚
+    step_x: float = 15.6         # [量图 A] 厚 29 的那一段从近端算起有多长
+    bump_front: float = 0.6      # [量图 A] 正面凸起比主体高多少（在宽度方向中间约 14 宽的一条）
+    bump_rear: float = 1.6       # [量图 A] 背面凸起比主体高多少
+    spline_h: float = 3.4        # [图纸 A] 输出花键露出壳面
+    spline_od: float = 5.9       # [图纸 A] 25T
+    idler_d: float = 6.0         # [图纸 A] 背面从动轴直径
+    idler_h: float = 4.1         # [图纸 A] 从动轴露出壳背
+    # 随机的金属舵盘（6061 铝，主、副各一个）
+    horn_od: float = 19.95       # [图纸 A 19.95 / B 19.2] 两处对不上，按大的留位置
+    horn_pcd: float = 14.0       # [图纸 A、B] 4 个孔所在圆的直径，孔和壳的长宽方向对齐
+    horn_thread: str = "M3"      # [图纸 A] 4-M3 螺纹孔
+    horn_flange_t: float = 2.5   # [图纸 A] 主舵盘法兰厚
+    horn_h: float = 4.5          # [图纸 A] 主舵盘总高（凸台朝舵机，比法兰高 2.0）
+    horn_hub_d: float = 9.0      # [图纸 A]
+    horn_center_d: float = 3.2   # [图纸 A] 中心螺丝孔，中心螺丝 M3×6
+    idler_horn_flange_t: float = 2.1   # [图纸 A] 副舵盘法兰厚
+    idler_horn_h: float = 3.1    # [图纸 A] 副舵盘总高
+    horns_span: float = 37.25    # [图纸 B] 主、副舵盘外表面之间的距离
+    horn_face: float = 4.8       # [待量] 主舵盘外表面高出出轴那头的壳面。只知道在 4.3 到 5.2 之间
+    #                              （主副加起来 37.25 - 29 = 8.25）。接舵盘的零件都留了 ±1 的余量
+    # 壳上的安装孔（随机带 8 颗 PA2.0 自攻螺丝）
+    mount_x: tuple = (18.41, 39.11)       # [图纸 B] 正面 4 个孔离出轴那一端的距离
+    mount_x_rear: tuple = (18.41, 42.86)  # [图纸 B] 背面 4 个孔
+    mount_y: float = 20.5        # [图纸 B] 宽度方向的孔距
+    # 线
+    conn_x: float = 12.5         # [图纸 A] 两个 5264-3P 端子（一进一出）在背面，端子排中线离输出轴 12.5
+    cable_len: float = 200.0     # [图纸 A] 随机一根线
+    plug_clear: float = 10.0     # [待量] 插头插上以后连线的弯头一共高出舵机背面多少。舵机舱里按 10 留空
+    mass: float = 55.0           # [图纸 A] 克
+    stall_kgcm: float = 19.5     # 7.4V 版堵转力矩（商品页；12V 版规格书是 30）
+    rated_kgcm: float = 6.5      # 按 12V 版“额定 10 / 堵转 30”的比例折到 7.4V 版
+
+
+@dataclass
+class SC09:
+    """飞特 SC09 / SCS0009。
+    来源：飞特 SCS0009 产品规格书 A/0（2020-11-23）第 4、6、8 页。
+          https://files.seeedstudio.com/products/Feetech/SCS0009-Specifications.pdf
+    局部坐标（sc09_body 用的）：输出轴沿 +Z，轴心在原点；壳体长方向沿 X，长的那一头在 -X；
+    Z=0 是壳体顶面（水滴形齿轮盖的顶）。"""
+    length: float = 23.3         # [图纸] 壳长（规格表写 23.2，图上 23.3，按大的）
+    width: float = 12.1          # [图纸]
+    height: float = 25.25        # [图纸] 底到顶面
+    step_h: float = 21.45        # [图纸] 齿轮盖以外的壳顶离底
+    cover_len: float = 15.1      # [量图] 水滴形齿轮盖从近端往里有多长（轴往里约 9.2）
+    spline_h: float = 3.2        # [图纸] 花键高出顶面
+    spline_od: float = 3.95      # [图纸] 20T，中心 M2 内螺纹，舵盘螺丝 M2×4
+    axis_off: float = 5.7        # [图纸] 输出轴离壳体中线（即离近端 5.95），宽度方向居中
+    ear_span: float = 32.5       # [图纸] 耳尖到耳尖（16.25 + 16.25，以壳体中线对称）
+    ear_w: float = 11.0          # [图纸] 耳宽
+    ear_z0: float = 16.8         # [图纸] 耳的下表面离底
+    ear_z1: float = 18.4         # [图纸] 耳的上表面离底
+    ear_hole: float = 2.0        # [图纸] 2-Ø2
+    ear_pitch: float = 28.5      # [图纸] 两个耳孔的距离（各离中线 14.25；近的那个离输出轴 8.55）
+    cable_len: float = 150.0     # [图纸] 一根尾线，5264-3P
+    mass: float = 13.2           # [图纸]
+    stall_kgcm: float = 2.3      # 6V 堵转（商品页）
+    # 随机的塑料舵盘（单臂 2 个、十字 1 个、圆盘 1 个）：规格书没有图纸
+    horn_top: float = 3.2        # [待量] 单臂舵盘装到底以后，臂的上表面高出舵机顶面多少。
+    #                              名义值取“和花键顶一样高”。手腕那里靠下面的轴孔上下浮动 ±1.5 吸收；
+    #                              夹爪那里靠垫片吸收
+    horn_arm_w: float = 7.0      # [待量] 给舵盘臂留的空位宽度（不是舵盘的尺寸，是比它宽的让位）
+    horn_keep: float = 9.0       # 夹爪那个舵盘臂最多留多长（从轴心算），长了剪掉
+
+
+@dataclass
+class BusAdapter:
+    """微雪 Bus Servo Adapter (A)。来源：微雪 wiki 和商品页。"""
+    length: float = 42.0         # wiki：板 42 × 33
+    width: float = 33.0
+    hole_d: float = 2.5          # wiki：安装孔直径
+    hole_pitch: tuple = (37.0, 28.0)   # 只有商品页一处写了，没看到图。支架上同时留了扎带孔
+
+
+# ---------------- 公差（强哥试完公差试片报档位，改这里重出）----------------
+@dataclass
+class Tol:
+    m3_clear: float = 3.4        # M3 过孔
+    m3_head: float = 6.0         # M3 内六角圆柱头的沉孔直径（头 5.5）
+    m3_head_h: float = 3.2
+    insert_d: float = 4.0        # M3 热熔铜螺母（外径 4.2、长 5）的孔
+    insert_depth: float = 6.5
+    m2_clear: float = 2.4        # M2 过孔
+    m2_tap: float = 1.7          # M2 自攻螺丝的底孔
+    pa2_clear: float = 2.6       # 舵机自带 PA2.0 自攻螺丝的过孔（故意大一点，孔位差 0.3 也能进）
+    servo_gap: float = 0.25      # 舵机槽每边间隙
+    pin_tight: float = 2.0       # M2 销压紧的孔
+    pin_loose: float = 2.2       # M2 销在里面转的孔
+    run_gap: float = 0.3         # 会动的面之间每边留的缝
+    fit_gap: float = 0.15        # 不动的插接面每边留的缝
+
+
+@dataclass
+class ArmParams:
+    """手臂自己的尺寸。带“定稿”的是预览模型（cad/params.py）里定下来的，不改。"""
+    upper_len: float = 78.0      # 定稿：肩到肘
+    fore_len: float = 54.0       # 定稿：肘到手腕转轴
+    link_len: float = 34.0       # 定稿：夹爪连杆长
+    jaw_len: float = 42.0        # 定稿：夹板长
+    jaw_w: float = 22.0          # 定稿：夹板宽
+    grip_open_max: float = 62.0  # 定稿：最大张开
+    link_w: float = 7.0          # 定稿：连杆截面 4 × 7
+    link_t: float = 4.0
+    fork_t: float = 4.0          # 定稿：手腕叉厚
+    shoulder_z: float = 124.0    # 定稿：肩轴离地（桌面支架上是离桌面）
+    cant: float = 25.0           # 定稿：整机上肩轴向内斜（桌面支架不做这个斜度）
+
+
+sts = STS3215()
+sc = SC09()
+adapter = BusAdapter()
+tol = Tol()
+ap = ArmParams()
+
+
+# =====================================================================================
+#  下面是建模。先是手臂自己的布局尺寸（都从上面的舵机尺寸推出来），再是零件。
+# =====================================================================================
+from build123d import (Axis, Box, Circle, Cylinder, Plane, Polygon, Pos, Rectangle, RectangleRounded, Rot,  # noqa: E402
+                       SlotCenterToCenter, chamfer, extrude, fillet, mirror)
+
+
+@dataclass
+class Layout:
+    """各层、各节的位置。u 是手臂坐标的 X（向外）。"""
+    # ---- 肩 ----
+    panel_t: float = 5.0          # 肩模块面板厚（u 从 -5 到 0）
+    panel_web: float = 3.0        # 面板在舵机正面那里的厚度：舵机主体正面贴在 u = -3
+    panel_w: float = 43.0         # 面板宽（前后）
+    panel_h: float = 55.0         # 面板高
+    tub_wall: float = 2.5         # 槽的上、下壁
+    tub_side: float = 1.8         # 槽的两侧壁：薄一点，给安装螺丝旁边留肉
+    tub_depth: float = 25.0       # 兜住舵机的槽从面板内侧往里多深
+    mount_dy: float = 19.0        # 4 颗安装螺丝：离舵机壳中心 ±19（前后）、±22（上下），躲开肩盖
+    mount_dz: float = 22.0
+    cap_r: float = 18.0           # 肩盖外半径
+    cap_h: float = 7.0
+    hub_r: float = 10.5           # 肩毂半径
+    # ---- 大臂 ----
+    plate_u: float = 21.0         # 大臂板内侧面
+    plate_t: float = 6.0
+    pod_wall: float = 2.6         # 舵机舱侧壁
+    pod_end: float = 7.0          # 舵机舱两头的壁（里面有铜螺母）
+    pod_floor: float = 2.4        # 舵机舱最外面那层
+    pod_wire_w: float = 7.0       # 舵机舱两头端壁内侧的竖线槽：宽（和出线缺口一样宽）
+    pod_wire_d: float = 3.0       # 竖线槽往端壁里挖多深。端壁 7，挖完剩 4。设成 0 就是没有线槽的旧样子
+    # ---- 小臂 ----
+    fore_w: float = 16.6          # 小臂横向厚（SC09 宽 12.1 + 间隙 + 两边各 2）
+    fore_gap: float = 1.5         # 小臂和大臂板之间的缝
+    elbow_hub_r: float = 13.0
+    wrist_r: float = 12.0         # 小臂远端绕手腕轴的圆角半径
+    wrist_floor: float = 3.9      # 手腕舵机底下那层
+    pivot_r: float = 4.0          # 手掌底板上那根短轴的半径（插进小臂底下的孔）
+    # ---- 手 ----
+    hand_off: float = 10.5        # 夹爪中线比手腕轴往外偏（预览是 6.5；真舵机带安装耳，手掌宽 38，偏少了手会蹭到身体那一侧）
+    palm_rear: float = 13.5       # 手掌后沿离手腕轴
+    palm_wall: float = 2.4
+    palm_hw: float = 19.0         # 手掌半宽
+    front_boss: float = 2.4       # 手掌前壁下半截加厚多少（拧底板螺丝）
+    a_x: float = 6.0              # A 杆转轴离夹爪中线（右边那根就是夹爪舵机的输出轴）
+    ab: tuple = (9.0, -4.0)       # B 转轴相对 A 转轴
+    jaw_c: float = 4.1            # 硅胶垫表面比 A' 销往里多少
+    deck_t: float = 3.0           # 手掌顶板比夹爪舵机顶面高多少
+    bar_t: float = 4.4            # 连杆厚（定稿 4，加 0.4 是因为舵盘螺丝要沉进去）
+    guard_gap: float = 1.25       # 连杆上表面到护板下表面
+    guard_t: float = 3.0          # 齿轮护板厚
+    gear_m: float = 1.0
+    gear_z: int = 12
+    arm_t: float = 4.4            # 手腕叉上片厚
+    plate_t2: float = 4.0         # 手腕叉下片（手掌底板）厚
+    bar_zone: float = 5.0         # 夹爪舵机底面到底板上表面：外连杆下面那根在这一层里
+
+    # ---------- 推出来的量 ----------
+    @property
+    def uf(self):                 # 小臂中线
+        return self.plate_u - self.fore_gap - self.fore_w / 2
+
+    @property
+    def elbow_horn_u(self):       # 肘舵机主舵盘外表面（朝里的那一面）
+        return self.plate_u + self.plate_t + (sts.t_body - sts.t_shaft_end) / 2 - sts.horn_face
+
+    @property
+    def sh_horn_u(self):          # 肩舵机主舵盘外表面
+        return -self.panel_web - (sts.t_body - sts.t_shaft_end) / 2 + sts.horn_face
+
+    @property
+    def hs(self):                 # 夹爪舵机输出轴离手腕轴
+        return self.palm_rear + self.palm_wall + (sc.width + 2 * tol.servo_gap) / 2
+
+    # 手的各层高度（y：沿手腕轴方向，0 是手的中面，也就是小臂的中面）。从底板下表面一层一层往上推
+    y_plate0: float = -20.9       # 底板下表面
+
+    @property
+    def y_plate1(self):
+        return self.y_plate0 + self.plate_t2
+
+    @property
+    def y_gsb(self):              # 夹爪舵机底面
+        return self.y_plate1 + self.bar_zone
+
+    @property
+    def y_gst(self):              # 夹爪舵机顶面
+        return self.y_gsb + sc.height
+
+    @property
+    def y_deck(self):             # 手掌顶板上表面
+        return self.y_gst + self.deck_t
+
+    @property
+    def y_link0(self):            # 上层连杆下表面 = 夹爪舵盘臂上表面
+        return self.y_gst + sc.horn_top
+
+    @property
+    def y_link1(self):
+        return self.y_link0 + self.bar_t
+
+    @property
+    def y_guard0(self):
+        return self.y_link1 + self.guard_gap
+
+    @property
+    def y_guard1(self):
+        return self.y_guard0 + self.guard_t
+
+    @property
+    def y_arm0(self):             # 手腕叉上片下表面 = 手腕舵盘臂上表面
+        return self.y_wst + sc.horn_top
+
+    @property
+    def y_arm1(self):
+        return self.y_arm0 + self.arm_t
+
+    @property
+    def y_wst(self):              # 手腕舵机顶面
+        return self.y_wsb + sc.height
+
+    @property
+    def y_wsb(self):              # 手腕舵机底面：底下那层加 1.45 的缝，正好到底板上表面
+        return self.y_plate1 + 1.45 + self.wrist_floor
+
+    @property
+    def y_bbar0(self):            # 外连杆下面那根
+        return self.y_plate1 + 0.3
+
+    @property
+    def y_bbar1(self):
+        return self.y_bbar0 + self.bar_t
+
+
+lay = Layout()
+
+
+# ---------------- 小工具 ----------------
+def bx(x0, x1, y0, y1, z0, z1):
+    return Pos((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) * Box(abs(x1 - x0), abs(y1 - y0), abs(z1 - z0))
+
+
+def cz(r, z0, z1, x=0.0, y=0.0):
+    return Pos(x, y, (z0 + z1) / 2) * Cylinder(r, abs(z1 - z0))
+
+
+def cx(r, x0, x1, y=0.0, z=0.0):
+    return Pos((x0 + x1) / 2, y, z) * Rot(0, 90, 0) * Cylinder(r, abs(x1 - x0))
+
+
+def cy(r, y0, y1, x=0.0, z=0.0):
+    return Pos(x, (y0 + y1) / 2, z) * Rot(90, 0, 0) * Cylinder(r, abs(y1 - y0))
+
+
+def prism(sketch, z0, z1):
+    """XY 平面里的截面，从 z0 拉到 z1。"""
+    out = extrude(sketch, z1 - z0)
+    if out.bounding_box().min.Z < -1e-6:          # 截面是顺时针画的：法线朝下，反过来拉
+        out = extrude(sketch, -(z1 - z0))
+    return Pos(0, 0, z0) * out
+
+
+def valid(s):
+    v = s.is_valid
+    return v() if callable(v) else bool(v)
+
+
+def soften(s, r=1.0, pick=None):
+    """外露的棱倒圆；倒不动就退成小一点的，再不行保持原样。pick 是挑棱的函数。"""
+    for rr in (r, r * 0.7, r * 0.45):
+        try:
+            es = s.edges() if pick is None else [e for e in s.edges() if pick(e)]
+            if not es:
+                return s
+            out = fillet(es, rr)
+            if valid(out) and len(out.solids()) == 1:
+                return out
+        except Exception:
+            continue
+    return s
+
+
+def bevel(s, d, pick):
+    for dd in (d, d * 0.6):
+        try:
+            es = [e for e in s.edges() if pick(e)]
+            if not es:
+                return s
+            out = chamfer(es, dd)
+            if valid(out) and len(out.solids()) == 1:
+                return out
+        except Exception:
+            continue
+    return s
+
+
+def one(s):
+    """布尔运算以后只留最大的那一块（防止留下碎片），并确认是一个实体。"""
+    ss = s.solids()
+    return s if len(ss) == 1 else max(ss, key=lambda q: q.volume)
+
+
+# ---------------- 舵机占位块 ----------------
+def sts_body():
+    """STS3215 的外形（局部坐标见 STS3215 的说明）。"""
+    L, w = sts.length, sts.width / 2
+    x1, x0 = sts.axis_end, sts.axis_end - sts.length
+    xs = x1 - sts.step_x
+    d = (sts.t_body - sts.t_shaft_end) / 2
+    s = bx(xs, x1, -w, w, -sts.t_shaft_end, 0)
+    s += bx(x0, xs, -w, w, -sts.t_shaft_end - d, d)
+    s += bx(x0 + 1, xs - 3, -7, 7, d, d + sts.bump_front)
+    s += bx(x0 + 5.6, x0 + 17.4, -11, 11, -sts.t_shaft_end - d - sts.bump_rear, -sts.t_shaft_end - d)
+    s += cz(sts.spline_od / 2, 0, sts.spline_h)
+    s += cz(sts.idler_d / 2, -sts.t_shaft_end - sts.idler_h, -sts.t_shaft_end)
+    return s
+
+
+def sts_horn():
+    """主舵盘：法兰外表面在 z = horn_face。"""
+    z1 = sts.horn_face
+    s = cz(sts.horn_od / 2, z1 - sts.horn_flange_t, z1) + cz(sts.horn_hub_d / 2, z1 - sts.horn_h, z1)
+    return s - cz(sts.spline_od / 2 + 0.05, -1, z1 + 1)
+
+
+def sc09_body():
+    """SC09 的外形（局部坐标见 SC09 的说明）。"""
+    x1 = sc.length / 2 - sc.axis_off          # 近端：轴离近端 5.95
+    x0 = x1 - sc.length
+    w = sc.width / 2
+    s = bx(x0, x1, -w, w, -sc.height, -(sc.height - sc.step_h))
+    s += bx(x1 - sc.cover_len, x1, -w, w, -(sc.height - sc.step_h), 0)
+    xc = (x0 + x1) / 2
+    s += bx(xc - sc.ear_span / 2, xc + sc.ear_span / 2, -sc.ear_w / 2, sc.ear_w / 2, -sc.height + sc.ear_z0, -sc.height + sc.ear_z1)
+    s += cz(sc.spline_od / 2, 0, sc.spline_h)
+    return s
+
+
+def sc09_horn(keep=None):
+    """单臂塑料舵盘的示意：臂朝 +X。尺寸是名义的（真尺寸待量），只用来看位置和算让位。"""
+    L = keep or 14.0
+    t = sc.horn_top
+    s = cz(3.5, 0.6, t) + bx(0, L - 2.5, -2.5, 2.5, t - 2.0, t) + cz(2.5, t - 2.0, t, x=L - 2.5)
+    return s - cz(sc.spline_od / 2 + 0.05, -1, t + 1)
+
+
+# =====================================================================================
+#  零件。每个函数返回“装配坐标”里的实体；PRINT 里记着怎么转成打印姿态（Z=0 贴热床）。
+#  肩模块、肩盖、支架：手臂坐标 A。大臂、舵机舱、肘盖：大臂坐标 U（原点在肩轴，大臂沿 -Z）。
+#  小臂：小臂坐标 F（原点在肘轴上 u=0 处，小臂沿 -Z）。手上的件：手的设计坐标（见 hand 部分）。
+# =====================================================================================
+SH_ZC = sts.axis_end - sts.length / 2          # 肩舵机壳中心在肩轴下面 12.5
+G = tol.servo_gap
+
+
+def _is_x(e):
+    t = e.tangent_at(0.5)
+    return abs(abs(t.X) - 1) < 1e-6
+
+
+def shoulder_module():
+    """肩模块：面板 + 兜住肩舵机的槽。面板外表面在 u=0，舵机从背后（-u）放进去。"""
+    L = lay
+    hw, hh = L.panel_w / 2, L.panel_h / 2
+    z1, z0 = sts.axis_end, sts.axis_end - sts.length       # 舵机壳的上、下端
+    w = sts.width / 2
+    panel = bx(-L.panel_t, 0, -hw, hw, SH_ZC - hh, SH_ZC + hh)
+    panel = fillet(panel.edges().filter_by(Axis.X), 6.0)
+    tw = L.tub_wall
+    tub = bx(-L.panel_t - L.tub_depth, -L.panel_t + 0.01, -w - G - L.tub_side, w + G + L.tub_side, z0 - G - tw, z1 + G + tw)
+    tub = fillet(tub.edges().filter_by(Axis.X), 2.5)
+    s = panel + tub
+    # 舵机槽：一直通到背后；舵机主体正面贴在 u = -panel_web
+    s -= bx(-L.panel_t - L.tub_depth - 1, -L.panel_web, -w - G, w + G, z0 - G, z1 + G)
+    # 正面中间那条凸起的让位（只让两条边带接触）
+    s -= bx(-L.panel_web - 0.01, -L.panel_web + 1.2, -w + 4.5, w - 4.5, z0 - G, z1 - sts.step_x + 1.0)
+    # 舵盘从这个孔露出去
+    s -= cx(sts.horn_od / 2 + 0.45, -L.panel_t - 1, 1)
+    # 舵机正面 4 个 PA2.0 孔
+    for dx in sts.mount_x:
+        for sy in (-1, 1):
+            s -= cx(tol.pa2_clear / 2, -L.panel_t - 1, 1, y=sy * sts.mount_y / 2, z=z1 - dx)
+    # 4 颗 M3 安装螺丝：沉 2.5
+    for sy in (-1, 1):
+        for sz in (-1, 1):
+            y, z = sy * L.mount_dy, SH_ZC + sz * L.mount_dz
+            s -= cx(tol.m3_clear / 2, -L.panel_t - 1, 1, y=y, z=z)
+            s -= cx(tol.m3_head / 2, -2.5, 1, y=y, z=z)
+    # 肩盖的两个定位销孔
+    for sy in (-1, 1):
+        s -= cx(1.55, -3.5, 1, y=sy * 14.75, z=0)
+    # 槽壁上的扎带槽（兜底：一根扎带从背后勒住舵机）
+    for dz in (-12, 12):
+        s -= bx(-L.panel_t - L.tub_depth + 3, -L.panel_t - L.tub_depth + 7, -40, 40, SH_ZC + dz - 1.3, SH_ZC + dz + 1.3)
+    s = bevel(s, 0.8, lambda e: abs(e.center().X) < 1e-6 and e.length > 20)
+    return one(s)
+
+
+def shoulder_cap():
+    """橙色肩盖：套在肩毂外面的环，两个销压进面板。不转。"""
+    L = lay
+    u0, u1 = 0.2, L.cap_h
+    s = cx(L.cap_r, u0, u1) - cx(L.hub_r + 1.0, u0 - 1, u1 + 1)
+    s = bevel(s, 1.2, lambda e: abs(e.center().X - u1) < 1e-6 and e.length > 100)
+    for sy in (-1, 1):
+        s += cx(1.45, -3.0, u0 + 0.5, y=sy * 14.75, z=0)
+        s -= cx(2.6, u0 - 0.1, u0 + 2.2, y=sy * sts.mount_y / 2, z=sts.axis_end - sts.mount_x[0])   # 让开两颗 PA2.0 的头
+    return one(s)
+
+
+def _pod_dims():
+    L = lay
+    pw = sts.width / 2 + G + L.pod_wall
+    ze = -ap.upper_len - sts.axis_end              # 舵机壳靠肘那一端
+    zs = -ap.upper_len + sts.length - sts.axis_end  # 舵机壳靠肩那一端
+    return pw, ze, zs, ze - G - L.pod_end, zs + G + L.pod_end
+
+
+def upper_arm():
+    """大臂：6 厚的板 + 内侧的肩毂。外侧面（u=27）是平的，贴热床。"""
+    L = lay
+    u0, u1 = L.plate_u, L.plate_u + L.plate_t
+    pw, ze, zs, zlo, zhi = _pod_dims()
+    plate = bx(u0, u1, -pw, pw, zlo, 0)
+    plate = fillet([e for e in plate.edges().filter_by(Axis.X) if e.center().Z < zlo + 1], 5.0)
+    s = plate + cx(pw, u0, u1)
+    s = soften(s, 1.2, lambda e: abs(e.center().X - u0) < 1e-6 and e.length > 15)
+    s = bevel(s, 0.8, lambda e: abs(e.center().X - u1) < 1e-6 and e.length > 15)
+    hu = L.sh_horn_u
+    # 肩毂：贴舵盘的那一小段做细（比面板上的孔小），舵盘比估的矮 0.5 也能贴到，不会先顶在面板上
+    hub = cx(L.hub_r, hu + 0.9, u0 + 0.01) + cx(sts.horn_od / 2 - 0.2, hu, hu + 0.91)
+    s += hub
+    s -= cx(3.6, hu - 1, hu + 4.2)                                   # 舵盘中心螺丝头的窝
+    for a in range(4):                                               # 4 颗 M3×30 穿到主舵盘
+        y, z = sts.horn_pcd / 2 * math.cos(a * math.pi / 2), sts.horn_pcd / 2 * math.sin(a * math.pi / 2)
+        s -= cx(tol.m3_clear / 2, hu - 1, u1 + 1, y=y, z=z)
+    # 肘：舵盘孔、舵机正面凸起的让位、4 个 PA2.0 孔（内侧沉头）、舵机舱的 4 颗 M3（内侧沉头）
+    ez = -ap.upper_len
+    s -= cx(sts.horn_od / 2 + 0.45, u0 - 1, u1 + 1, z=ez)
+    s -= bx(u1 - 1.2, u1 + 0.1, -sts.width / 2 + 4.5, sts.width / 2 - 4.5, ze + sts.step_x - 1.0, zs + G)
+    for dx in sts.mount_x:
+        for sy in (-1, 1):
+            s -= cx(tol.pa2_clear / 2, u0 - 1, u1 + 1, y=sy * sts.mount_y / 2, z=ze + dx)
+            s -= cx(2.3, u0 - 1, u0 + L.plate_t - L.panel_web, y=sy * sts.mount_y / 2, z=ze + dx)     # 螺丝头底下留 3 厚，和肩那边一样
+    for z in (zlo + L.pod_end / 2, zhi - L.pod_end / 2):
+        for sy in (-1, 1):
+            s -= cx(tol.m3_clear / 2, u0 - 1, u1 + 1, y=sy * 8.5, z=z)
+            s -= cx(tol.m3_head / 2, u0 - 1, u0 + tol.m3_head_h, y=sy * 8.5, z=z)
+    for sy in (-1, 1):                                               # 扎带孔：线从舵机舱到肩膀这一段
+        s -= bx(u0 - 1, u1 + 1, sy * 9.5 - 1.3, sy * 9.5 + 1.3, -24, -20)
+    return one(s)
+
+
+def pod():
+    """肘舵机舱：开口朝大臂板的盒子。舵机背面到盒底留 plug_clear 走线、放插头；
+    两头端壁内侧各有一道竖线槽，线从舱底顺着槽走到出线缺口。"""
+    L = lay
+    u0 = L.plate_u + L.plate_t
+    pw, ze, zs, zlo, zhi = _pod_dims()
+    uf_in = u0 + sts.t_body + sts.bump_rear + sts.plug_clear         # 盒底内表面
+    u1 = uf_in + L.pod_floor
+    s = bx(u0, u1, -pw, pw, zlo, zhi)
+    s = fillet(s.edges().filter_by(Axis.X), 5.0)
+    s = bevel(s, 1.5, lambda e: abs(e.center().X - u1) < 1e-6)
+    w = sts.width / 2 + G
+    s -= bx(u0 - 1, uf_in, -w, w, ze - G, zs + G)
+    # 四角的顶柱：顶住舵机背面，舵机不会往外窜（靠肩那头顶主体背面，靠肘那头顶薄的那一段）
+    d = (sts.t_body - sts.t_shaft_end) / 2
+    for sy in (-1, 1):
+        s += bx(u0 + sts.t_body + 0.4, uf_in + 0.1, sy * w, sy * (w - 3), zs + G - 3, zs + G)
+        s += bx(u0 + sts.t_body - d + 0.4, uf_in + 0.1, sy * w, sy * (w - 3), ze - G, ze - G + 3)
+    for z in (zlo + L.pod_end / 2, zhi - L.pod_end / 2):             # 4 个铜螺母
+        for sy in (-1, 1):
+            s -= cx(tol.insert_d / 2, u0 - 1, u0 + tol.insert_depth, y=sy * 8.5, z=z)
+    s -= bx(u0 - 1, u0 + 4.5, -3.5, 3.5, zhi - L.pod_end - 1, zhi + 1)       # 线口：往肩膀
+    s -= bx(u0 - 1, u0 + 4.5, -3.5, 3.5, zlo - 1, zlo + L.pod_end + 1)       # 线口：往小臂
+    # 竖线槽：插头在舵机背面（舱底那 10 mm 里），出线缺口在贴大臂板那 4.5 mm，中间隔着 28 mm 的实心端壁，
+    # 端壁离舵机端面只有 servo_gap，线过不去。所以两头端壁内侧各挖一道槽，从舱底一直通到出线缺口
+    if L.pod_wire_d > 0:
+        hw = L.pod_wire_w / 2
+        s -= bx(u0 - 1, uf_in, -hw, hw, zs + G - 0.01, zs + G + L.pod_wire_d)   # 往肩膀那头
+        s -= bx(u0 - 1, uf_in, -hw, hw, ze - G - L.pod_wire_d, ze - G + 0.01)   # 往小臂那头
+    s -= cx(4.05, u1 - 2.2, u1 + 1, z=-ap.upper_len)                         # 肘盖的插孔
+    return one(s)
+
+
+def elbow_cap():
+    """橙色肘盖：压在舵机舱外表面、对着肘轴的圆片。"""
+    L = lay
+    u1 = L.plate_u + L.plate_t + sts.t_body + sts.bump_rear + sts.plug_clear + L.pod_floor
+    s = cx(11.0, u1, u1 + 2.4, z=-ap.upper_len)
+    s = bevel(s, 0.8, lambda e: abs(e.center().X - u1 - 2.4) < 1e-6)
+    s += cx(3.95, u1 - 2.0, u1 + 0.1, z=-ap.upper_len)
+    return one(s)
+
+
+FORE_TIE_Z = (-9.0, -27.0)     # 小臂底面两处扎带位离肘轴多远
+
+
+def forearm():
+    """小臂：肘毂（接肘舵机主舵盘）+ 梁 + 手腕舵机的槽。小臂坐标：原点在肘轴上 u=0 处，小臂沿 -Z。"""
+    L = lay
+    x0, x1 = L.uf - L.fore_w / 2, L.uf + L.fore_w / 2
+    F = ap.fore_len
+    hu = L.elbow_horn_u
+    ya, yb = L.y_wsb - L.wrist_floor, L.y_wsb + sc.ear_z0            # 槽体的底、耳朵搭的台阶
+    zc = -F + sc.axis_off                                            # 手腕舵机壳中心
+    zp = zc + sc.ear_span / 2 + 1.0                                  # 槽体靠肘那一头
+    s = cx(L.elbow_hub_r, x0, x1)
+    s += bx(x0, x1, -L.elbow_hub_r, yb, zp, 0)
+    s += bx(x0, x1, ya, yb, -F, zp)
+    s += bx(x0, x1, ya, yb, -F - L.wrist_r - 1, -F) & cy(L.wrist_r, ya, yb, x=L.uf, z=-F)
+    s = soften(s, 1.5, lambda e: _is_x(e) and e.center().Z > zp - 1 and e.center().Z < -1)
+    s = bevel(s, 0.8, lambda e: abs(e.center().X - x0) < 1e-6 and e.length > 12)
+    s = soften(s, 1.0, lambda e: abs(e.center().X - x1) < 1e-6 and e.length > 12)
+    s += cx(sts.horn_od / 2 - 0.2, x1 - 0.01, hu)                    # 伸进大臂板孔里、贴舵盘的凸台
+    seat = hu - (20.0 - 2.8)                                         # M3×20：拧进舵盘 2.8
+    for a in range(4):
+        y, z = sts.horn_pcd / 2 * math.cos(a * math.pi / 2), sts.horn_pcd / 2 * math.sin(a * math.pi / 2)
+        s -= cx(tol.m3_clear / 2, x0 - 1, hu + 1, y=y, z=z)
+        s -= cx(tol.m3_head / 2, x0 - 1, seat, y=y, z=z)
+    s -= cx(3.4, x0 - 1, hu + 1)                                     # 够得到舵盘中心螺丝
+    # 手腕舵机槽
+    w = sc.width / 2 + G
+    s -= bx(L.uf - w, L.uf + w, L.y_wsb, yb + 1, zc - sc.length / 2 - G, zc + sc.length / 2 + G)
+    for sg in (-1, 1):                                               # 耳孔：M2 自攻
+        s -= cy(tol.m2_tap / 2, yb - 7.0, yb + 1, x=L.uf, z=zc + sg * sc.ear_pitch / 2)
+    s -= bx(L.uf - 3, L.uf + 3, ya - 1, L.y_wsb + 0.1, zc + sc.length / 2 + G - 4.5, zc + sc.length / 2 + G)   # 槽底的线口
+    # 内侧的线槽（贴热床的那一面）
+    s -= bx(x0 - 0.1, x0 + 4.5, -5.5, 1.5, zp + 2, -L.elbow_hub_r - 3)
+    # 底面（-Y 面）两处扎带位：一条横穿的缝，两头各让一个小缺口，扎带不会高出侧面。绑 3 口小板和线
+    for z in FORE_TIE_Z:
+        s -= bx(x0 - 1, x1 + 1, -L.elbow_hub_r + 2.8, -L.elbow_hub_r + 4.6, z - 1.7, z + 1.7)
+        for xa, xb in ((x0 - 1, x0 + 1.4), (x1 - 1.4, x1 + 1)):
+            s -= bx(xa, xb, -L.elbow_hub_r - 1, -L.elbow_hub_r + 4.6, z - 1.7, z + 1.7)
+    # 底下的孔：手掌底板上的短轴插在这里（手腕的下支点）
+    s -= cy(L.pivot_r + 0.2, ya - 1, L.y_wsb + 0.1, x=L.uf, z=-F)
+    return one(s)
+
+
+# 装配坐标 → 打印姿态
+ROT_OUT_DOWN = Rot(0, 90, 0)        # 朝外（+u）的面贴热床
+ROT_IN_DOWN = Rot(0, -90, 0)        # 朝里（-u）的面贴热床
+
+
+# =====================================================================================
+#  手。设计坐标：X = x（夹爪张开的方向，0 是夹爪中线），Y = h（往前，0 是手腕轴），
+#  Z = y（沿手腕轴，0 是手的中面）。手腕轴在 x = -hand_off。装配时用 HAND_TO_F 转到小臂坐标。
+# =====================================================================================
+def grip_angle(grip):
+    """夹爪张开 grip 时连杆的摆角（度）。0 = 连杆朝正前。"""
+    return math.degrees(math.asin((grip / 2 + lay.jaw_c - lay.a_x) / ap.link_len))
+
+
+def grasp_d(grip):
+    """夹持中心（硅胶垫中心）离手腕轴多远。"""
+    return lay.hs + ap.link_len * math.cos(grip_angle(grip) * D2R) + PAD_C
+
+
+JAW_H0, JAW_H1 = -6.0, 36.0          # 夹板相对 A' 销的前后范围（长 42）
+PAD_H0, PAD_H1 = 2.0, 34.0           # 硅胶垫槽
+PAD_C = (PAD_H0 + PAD_H1) / 2
+WEB_S0, WEB_S1 = 17.5, 26.0          # 外连杆（C 形框）竖板在杆上的位置
+
+
+def gear_sketch(phase_deg, th0, th1):
+    """一段渐开线齿轮：模数 gear_m、gear_z 齿。角度都从“杆的方向”逆时针量。
+    phase_deg：某个齿的中心在哪个角度；th0..th1：只留这一段的齿。"""
+    m, z = lay.gear_m, lay.gear_z
+    pa = 20 * D2R
+    r = m * z / 2
+    rb, ra, rf = r * math.cos(pa), r + 0.85 * m, r - 1.15 * m
+    inv = lambda t: math.tan(t) - t                                   # noqa: E731
+    half = math.pi / (2 * z) - 0.15 / (2 * r)                         # 每个齿面让 0.075 的侧隙
+    thb = half + inv(pa)
+    pts = []
+    for k in range(z):
+        c = (90 + phase_deg) * D2R + 2 * math.pi * k / z
+        fl = []
+        for i in range(7):
+            R = rb + (ra - rb) * i / 6
+            fl.append((R, thb - inv(math.acos(rb / R))))
+        ring = [(rf, -thb)] + [(R, -t) for R, t in fl] + [(R, t) for R, t in reversed(fl)] + [(rf, thb)]
+        pts += [(R * math.cos(c + t), R * math.sin(c + t)) for R, t in ring]
+    g = Polygon(*pts, align=None)
+    a0, a1 = (90 + th0) * D2R, (90 + th1) * D2R
+    n = 16
+    wedge = Polygon((0, 0), *[(9 * math.cos(a0 + (a1 - a0) * i / n), 9 * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)], align=None)
+    return (g & wedge) + Circle(ap.link_w / 2)
+
+
+def bar_sketch(length=None, w=None):
+    length = length or ap.link_len
+    w = w or ap.link_w
+    return Pos(0, length / 2) * Rot(0, 0, 90) * SlotCenterToCenter(length, w)
+
+
+def link_a(side):
+    """内连杆（A 杆）。side=+1 右边那根：直接装在夹爪舵机的舵盘上；side=-1 左边那根：套在销上。
+    两根的齿互相咬着。建在原点，杆朝 +h；z 就是装配时的 y。"""
+    L = lay
+    z0, z1 = L.y_link0, L.y_link1
+    if side > 0:
+        sk = bar_sketch() + gear_sketch(0.0, 46, 190)
+    else:
+        sk = bar_sketch() + gear_sketch(15.0, -190, -46)
+    s = prism(sk, z0, z1)
+    s -= cz(tol.pin_loose / 2, z0 - 1, z1 + 1, y=ap.link_len)                    # 前端的销孔
+    if side > 0:
+        s -= cz(2.3, z0 - 1, z1 + 1)                                             # 够得到舵盘中心螺丝
+        s -= cz(4.3, z0 - 0.01, z0 + 1.0)                                        # 舵盘中间凸出来一点也不顶
+        s -= bx(-tol.m2_clear / 2, tol.m2_clear / 2, 3.5, sc.horn_keep + 1.0, z0 - 1, z1 + 1)   # 舵盘螺丝的长缝
+        s -= bx(-2.2, 2.2, 3.5 - 1.0, sc.horn_keep + 2.0, z1 - 0.8, z1 + 1)      # 螺丝头沉 0.8
+    else:
+        s -= cz(tol.pin_loose / 2, z0 - 1, z1 + 1)
+    return one(s)
+
+
+def link_b(side):
+    """外连杆（B 框）：上下各一根 4.4 × 7 的杆，中间一段竖板连成 C 形。建在原点，杆朝 +h。"""
+    L = lay
+    top = prism(bar_sketch(), L.y_link0, L.y_link1)
+    bot = prism(bar_sketch(), L.y_bbar0, L.y_bbar1)
+    xw = (-0.5, ap.link_w / 2) if side > 0 else (-ap.link_w / 2, 0.5)            # 竖板靠外侧，和杆的外侧面平齐
+    web = bx(xw[0], xw[1], WEB_S0, WEB_S1, L.y_bbar0, L.y_link1)
+    s = top + bot + web
+    for y in (0, ap.link_len):
+        s -= cz(tol.pin_loose / 2, L.y_bbar0 - 1, L.y_link1 + 1, y=y)
+    return one(s)
+
+
+def _jaw_outline():
+    c = lay.jaw_c
+    bxv, bh = lay.ab
+    xi = -c + 0.4                                                                # 夹板内侧面（垫子高出 0.4）
+    return xi, [(xi, -4.0), (bxv - 3.5, -4.0), (bxv, bh - 3.5), (bxv + 3.5, bh - 3.5), (bxv + 3.5, bh + 3.5),
+                (bxv, 3.5), (4.5, 3.5), (4.5, 7.5), (xi, 7.5)]
+
+
+def jaw(side):
+    """夹板和它的根部（一件）。建在 A' 销为原点的坐标里，右边的；side=-1 镜像成左边的。"""
+    L = lay
+    xi, outline = _jaw_outline()
+    bxv, bh = L.ab
+    plate = bx(xi, xi + 4.0, JAW_H0, JAW_H1, -ap.jaw_w / 2, ap.jaw_w / 2)
+    plate = fillet(plate.edges().filter_by(Axis.X), 3.0)
+    plate = soften(plate, 1.0, lambda e: abs(e.center().X - xi - 4.0) < 1e-6)
+    # 朝外的棱倒圆 1（贴热床那一面的棱不动）。分开倒完再并，合起来倒会失败
+    up = lambda e: abs(e.tangent_at(0.5).Z) > 0.99 and e.center().X > xi + 0.5      # noqa: E731
+    root = soften(prism(Polygon(*outline, align=None), L.y_gsb, L.y_deck), 1.0, up)
+    yt0 = L.y_link1 + 0.25
+    tab = soften(bx(xi, 4.5, -4.0, 7.5, yt0, yt0 + 3.0), 1.0, up)
+    tab += soften(bx(xi, 4.5, 4.0, 7.5, L.y_deck - 0.01, yt0 + 0.01), 1.0, lambda e: up(e) and e.center().Y > 7.0)
+    s = plate + root + tab
+    s -= bx(xi - 0.01, xi + 0.6, PAD_H0, PAD_H1, -ap.jaw_w / 2 + 2, ap.jaw_w / 2 - 2)        # 硅胶垫的浅槽
+    s -= cz(tol.pin_tight / 2, yt0 + 3.0 - 12.0 - 0.2, yt0 + 4)                              # A' 销：护桥 - 杆 - 根部
+    s -= cz(tol.pin_tight / 2, L.y_link1 - 12.0 - 0.3, L.y_deck + 1, x=bxv, y=bh)            # B' 上销
+    s -= cz(tol.pin_tight / 2, L.y_gsb - 1, L.y_bbar0 + 12.0 + 0.3, x=bxv, y=bh)             # B' 下销
+    s = one(s)
+    return s if side > 0 else mirror(s, Plane.YZ)
+
+
+def palm():
+    """手掌：夹爪舵机的槽、顶板、手腕叉上片、齿轮护板，一体。侧躺着打（x = -palm_hw 那面贴热床）。"""
+    L = lay
+    W, hs = L.palm_hw, L.hs
+    bw = sc.width / 2 + G
+    h0, h1 = L.palm_rear, hs + bw + L.palm_wall
+    wx = -L.hand_off                                                             # 手腕轴
+    gx = L.a_x - sc.axis_off                                                     # 夹爪舵机壳中心
+    def xedge(y, z):                                                             # 挑一条沿 x 的棱（打印时是竖的）
+        return lambda e: _is_x(e) and abs(e.center().Y - y) < 1e-3 and abs(e.center().Z - z) < 1e-3
+
+    # 朝外的棱各自先倒圆再并到一起（并完再倒会失败）
+    s = soften(bx(-W, W, h0, h1, L.y_gsb, L.y_deck), 1.5, xedge(h0, L.y_gsb))    # 主体
+    hb = h1 + L.front_boss
+    boss = bx(-W, W, h1 - 0.01, hb, L.y_gsb, L.y_gsb + 9.0)                      # 前壁下半截加厚：底板螺丝拧在这
+    s += soften(boss, 1.0, lambda e: _is_x(e) and abs(e.center().Y - hb) < 1e-3)
+    arm_x1 = 8.0
+    top = bx(-W, arm_x1, -9.0, h0 + 0.01, L.y_arm0, L.y_arm1)                    # 手腕叉上片
+    s += soften(top, 2.5, lambda e: abs(e.tangent_at(0.5).Z) > 0.99 and e.center().Y < 0 and e.center().X > 0)
+    s += bx(-W, arm_x1, h0 - 0.01, h0 + 1.2, L.y_deck - 0.01, L.y_arm1)          # 上片和主体之间填实
+    guard = bx(-W, W, 7.5, hs + 3.5, L.y_guard0, L.y_guard1)                     # 齿轮护板
+    s += soften(guard, 1.0, lambda e: _is_x(e) and abs(e.center().Z - L.y_guard1) < 1e-3)
+    s += bx(-W, arm_x1, 7.5, h0 + 1.2, L.y_arm1 - 0.01, L.y_guard0 + 0.01)       # 护板的根
+    # 夹爪舵机：从底下放进来。壳体的槽到顶板底，耳朵的槽到耳朵上表面
+    s -= bx(gx - sc.length / 2 - G, gx + sc.length / 2 + G, hs - bw, hs + bw, L.y_gsb - 1, L.y_gst + 0.15)
+    ew = sc.ear_w / 2 + 0.3
+    s -= bx(gx - sc.ear_span / 2 - 0.3, gx + sc.ear_span / 2 + 0.3, hs - ew, hs + ew, L.y_gsb - 1, L.y_gsb + sc.ear_z1 + 0.15)
+    for sg in (-1, 1):                                                           # 耳孔：M2 自攻，从下往上拧
+        s -= cz(tol.m2_tap / 2, L.y_gsb + sc.ear_z1, L.y_gsb + sc.ear_z1 + 6.5, x=gx + sg * sc.ear_pitch / 2, y=hs)
+    # 顶板上给舵盘留的口：中间一个圆，加舵盘臂扫过的扇形
+    a0, a1 = grip_angle(0) - 30, grip_angle(ap.grip_open_max) + 30
+    R = sc.horn_keep + 1.0
+    fan = Polygon((0, 0), *[(R * math.sin((a1 + (a0 - a1) * i / 12) * D2R), R * math.cos((a1 + (a0 - a1) * i / 12) * D2R)) for i in range(13)], align=None)
+    s -= Pos(L.a_x, hs, 0) * prism(fan + Circle(5.0), L.y_gst - 0.5, L.y_deck + 1)
+    # 销孔：左 A（护板 - 杆 - 顶板）、两个 B 上销（护板 - 杆 - 顶板）
+    s -= cz(tol.pin_tight / 2, L.y_guard1 - 12.0 - 0.2, L.y_guard1 + 1, x=-L.a_x, y=hs)
+    for sg in (-1, 1):
+        s -= cz(tol.pin_tight / 2, L.y_guard1 - 12.0 - 0.2, L.y_guard1 + 1, x=sg * (L.a_x + L.ab[0]), y=hs + L.ab[1])
+    # 护板上的孔：够得到夹爪舵盘的中心螺丝
+    s -= cz(2.6, L.y_guard0 - 1, L.y_guard1 + 1, x=L.a_x, y=hs)
+    ge = hs + 3.5 + 0.5
+    notch = Polygon((L.a_x - 2.3, hs), (L.a_x - 2.3, ge), (L.a_x + 2.3 + (ge - hs), ge), (L.a_x + 2.3, hs), align=None)
+    s -= prism(notch, L.y_guard0 - 1, L.y_guard1 + 1)                            # 舵盘螺丝离轴近的话，从这个缺口下螺丝刀；斜边是为了侧躺着打不悬空
+    # 手腕舵盘：中心孔 + 沿舵盘臂（朝 +x）的长缝，螺丝头沉 0.8
+    s -= cz(4.25, L.y_arm0 - 1, L.y_arm1 + 1, x=wx, y=0)
+    s -= bx(wx + 3.5, wx + 12.0, -tol.m2_clear / 2, tol.m2_clear / 2, L.y_arm0 - 1, L.y_arm1 + 1)
+    s -= bx(wx + 2.5, wx + 13.0, -2.2, 2.2, L.y_arm1 - 0.8, L.y_arm1 + 1)
+    # 底板的 3 颗 M2×8 自攻螺丝
+    for x in PLATE_SCREW_X:
+        s -= cz(tol.m2_tap / 2, L.y_gsb - 1, L.y_gsb + 5.5, x=x, y=h1)           # 打在前壁加厚以后那 4.8 厚的正中间
+    # 后壁底下的线口
+    s -= bx(4.0, 10.0, h0 - 1, h0 + L.palm_wall + 1, L.y_gsb - 1, L.y_gsb + 3.0)
+    return one(s)
+
+
+PLATE_SCREW_X = (-6.0, 0.0, 6.0)
+
+
+def palm_plate():
+    """手腕叉下片 + 手掌底板（一件，PETG）。平着打，筋朝上。"""
+    L = lay
+    W, hs = L.palm_hw, L.hs
+    bw = sc.width / 2 + G
+    h0, h1 = L.palm_rear, hs + bw + L.palm_wall
+    wx = -L.hand_off
+    z0, z1 = L.y_plate0, L.y_plate1
+    sk = Pos(0, (h0 + h1 + L.front_boss) / 2) * RectangleRounded(2 * W, h1 + L.front_boss - h0, 2.0)
+    sk += Pos((-W + 8.0) / 2, (h0 - 9.0) / 2 + 1) * RectangleRounded(W + 8.0, h0 + 9.0 + 2, 2.5)
+    s = prism(sk, z0, z1)
+    s = bevel(s, 0.6, lambda e: abs(e.center().Z - z0) < 1e-6 and e.length > 3)
+    zr = L.y_gsb - 0.15
+    s += bx(-10.5, 3.0, h0, h0 + L.palm_wall, z1 - 0.01, zr)                     # 后筋（右边留线口）
+    s += bx(-9.0, 9.0, h1 - L.palm_wall, h1 + L.front_boss, z1 - 0.01, zr)       # 前筋（两头让开外连杆框下面那根杆）
+    ya = L.y_wsb - L.wrist_floor                                                 # 小臂槽体的底面
+    s += cz(L.pivot_r + 2.0, z1 - 0.01, ya - 0.3, x=wx, y=0)                     # 垫圈台：顶住小臂底面，手不会往上窜
+    s += cz(L.pivot_r, z1 - 0.01, L.y_wsb - 0.45, x=wx, y=0)                     # 短轴：插进小臂底下的孔
+    for sg in (-1, 1):                                                           # B 下销
+        s -= cz(tol.pin_tight / 2, z0 - 1, z1 + 1, x=sg * (L.a_x + L.ab[0]), y=hs + L.ab[1])
+    for x in PLATE_SCREW_X:
+        y = h1
+        s -= cz(tol.m2_clear / 2, z0 - 1, zr + 1, x=x, y=y)
+        s -= cz(2.2, z0 - 1, zr - 4.0, x=x, y=y)                                 # 螺丝头沉进去，留 4 厚
+    return one(s)
+
+
+def wrist_cap():
+    """橙色手腕盖：盖住手腕叉上片中间拧舵盘螺丝的孔。"""
+    L = lay
+    s = cz(6.5, L.y_arm1, L.y_arm1 + 0.85)
+    s += cz(4.15, L.y_arm1 - 3.0, L.y_arm1 + 0.01)
+    return Pos(-L.hand_off, 0, 0) * one(s)
+
+
+HAND_TO_F = Rot(-90, 0, 0)       # 手的设计坐标 (x, h, y) → (x, y, -h)
+
+
+def hand_parts(grip, with_hardware=True):
+    """手上所有的件，在手的设计坐标里。返回 [(名字, 角色, 实体)]。"""
+    L = lay
+    a = grip_angle(grip)
+    hs = L.hs
+    out = [("palm", "shell", palm()), ("palm_plate", "dark", palm_plate()), ("wrist_cap", "accent", wrist_cap())]
+    for sg in (1, -1):
+        tag = "r" if sg > 0 else "l"
+        A = (sg * L.a_x, hs)
+        B = (sg * (L.a_x + L.ab[0]), hs + L.ab[1])
+        rot = Rot(0, 0, -sg * a)
+        out.append((f"link_a_{tag}", "dark", Pos(A[0], A[1], 0) * rot * link_a(sg)))
+        out.append((f"link_b_{tag}", "dark", Pos(B[0], B[1], 0) * rot * link_b(sg)))
+        ax = sg * (L.a_x + ap.link_len * math.sin(a * D2R))
+        ah = hs + ap.link_len * math.cos(a * D2R)
+        out.append((f"jaw_{tag}", "shell2", Pos(ax, ah, 0) * jaw(sg)))
+        if with_hardware:
+            pad = bx(-L.jaw_c, -L.jaw_c + 1.0, PAD_H0 + 0.3, PAD_H1 - 0.3, -ap.jaw_w / 2 + 2.3, ap.jaw_w / 2 - 2.3)
+            if sg < 0:
+                pad = mirror(pad, Plane.YZ)
+            out.append((f"pad_{tag}", "accent", Pos(ax, ah, 0) * pad))
+            pins = cz(1.0, L.y_guard1 - 12, L.y_guard1, x=B[0], y=B[1]) + cz(1.0, L.y_plate0, L.y_plate0 + 12, x=B[0], y=B[1])
+            bxw, bhw = ax + sg * L.ab[0], ah + L.ab[1]
+            pins += cz(1.0, L.y_link1 - 12, L.y_link1, x=bxw, y=bhw) + cz(1.0, L.y_bbar0, L.y_bbar0 + 12, x=bxw, y=bhw)
+            pins += cz(1.0, L.y_link1 + 3.25 - 12, L.y_link1 + 3.25, x=ax, y=ah)
+            if sg < 0:
+                pins += cz(1.0, L.y_guard1 - 12, L.y_guard1, x=A[0], y=A[1])
+            out.append((f"pins_{tag}", "metal", pins))
+    if with_hardware:
+        out.append(("ph_servo_grip", "ph_servo_s", Pos(L.a_x, hs, L.y_gst) * sc09_body()))
+        out.append(("grip_horn", "metal", Pos(L.a_x, hs, L.y_gst) * Rot(0, 0, 90 - a) * sc09_horn(sc.horn_keep)))
+    return out
+
+
+# =====================================================================================
+#  桌面支架（手臂坐标 A，桌面在 Z = -shoulder_z）。立板正面朝下打。
+# =====================================================================================
+@dataclass
+class Bracket:
+    wall_t: float = 6.0           # 立板厚
+    wall_hw: float = 29.0         # 立板半宽
+    wall_top: float = 19.0        # 立板顶比肩轴高多少
+    base_t: float = 6.0
+    base_x: float = 90.0          # 底板从立板正面往后伸多少
+    base_y0: float = -55.0        # 底板后沿
+    base_y1: float = 35.0         # 底板前沿
+    rib_t: float = 4.0
+    rib_d: float = 14.0           # 立板背后两条筋的深度
+    open_gap: float = 0.3         # 立板开口比肩模块的槽每边大多少
+    board_z: float = -84.0        # 转接板中心高度
+    clamp_r: float = 12.0         # G 型夹压脚的浅窝半径
+    clamp_at: tuple = ((-76.0, -41.0), (-76.0, 20.0), (-38.0, -42.0))
+
+
+bk = Bracket()
+
+
+def bracket():
+    """桌面支架：立板（肩模块 4 颗螺丝装在正面）+ 底板（G 型夹压在上面）+ 两条筋。"""
+    L = lay
+    xf = -L.panel_t                       # 立板正面 = 面板背面
+    xb = xf - bk.wall_t
+    zt = -ap.shoulder_z                   # 桌面
+    zb = zt + bk.base_t
+    hw = bk.wall_hw
+    wall = bx(xb, xf, -hw, hw, zt, bk.wall_top)
+    wall = fillet([e for e in wall.edges().filter_by(Axis.X) if e.center().Z > 0], 6.0)
+    base = bx(xf - bk.base_x, xf, bk.base_y0, bk.base_y1, zt, zb)
+    base = fillet([e for e in base.edges().filter_by(Axis.Z) if e.center().X < xf - 1], 8.0)
+    s = wall + base
+    # 两条筋：从立板顶一路到底板，底下放大成三角撑
+    prof = Polygon((xb + 0.01, bk.wall_top - 8), (xb - bk.rib_d, bk.wall_top - 8 - bk.rib_d), (xb - bk.rib_d, -72.0), (xb - 47.0, zb - 0.01),
+                   (xb + 0.01, zb - 0.01), align=None)
+    rib = Rot(90, 0, 0) * prism(prof, 0, bk.rib_t)                   # (x, z, t) → (x, -t, z)
+    for y1 in (hw, -hw + bk.rib_t):
+        s += Pos(0, y1, 0) * rib
+    # 开口：肩模块的槽从这里穿到背后；下面多开一截走线
+    z1, z0 = sts.axis_end, sts.axis_end - sts.length
+    oy = sts.width / 2 + G + L.tub_side + bk.open_gap
+    oz0, oz1 = z0 - G - L.tub_wall - bk.open_gap, z1 + G + L.tub_wall + bk.open_gap
+    hole = bx(xb - 1, xf + 1, -oy, oy, oz0, oz1)
+    hole = fillet(hole.edges().filter_by(Axis.X), 2.0)
+    s -= hole
+    s -= bx(xb - 1, xf + 1, -7.0, 7.0, oz0 - 9.0, oz0 + 1.0)
+    # 4 个 M3 铜螺母（从正面烫进去）
+    for sy in (-1, 1):
+        for sz in (-1, 1):
+            s -= cx(tol.insert_d / 2, xb - 1, xf + 1, y=sy * L.mount_dy, z=SH_ZC + sz * L.mount_dz)
+    # 转接板：4 个小柱子（M2.5 自攻进去），旁边 4 个扎带孔兜底
+    px, py = adapter.hole_pitch
+    for sz in (-1, 1):
+        for sy in (-1, 1):
+            y, z = sy * py / 2, bk.board_z + sz * px / 2
+            s += cx(3.25, xb - 5.0, xb + 0.01, y=y, z=z)
+            s -= cx(1.05, xb - 6.0, xb + 3.5, y=y, z=z)
+        for sy in (-1, 1):
+            s -= bx(xb - 1, xf + 1, sy * 19.5 - 0.9, sy * 19.5 + 0.9, bk.board_z + sz * 9.0 - 1.7, bk.board_z + sz * 9.0 + 1.7)
+    # G 型夹压脚的浅窝
+    for x, y in bk.clamp_at:
+        s -= cz(bk.clamp_r, zb - 0.6, zb + 1, x=x, y=y)
+    s = bevel(s, 0.6, lambda e: abs(e.center().X - xf) < 1e-6 and e.length > 30)
+    return one(s)
+
+
+# =====================================================================================
+#  装配。角度和预览模型一样：th1 大臂、th2 小臂，都从“朝下”量、往前为正（th2 是绝对角）；
+#  wrist 手腕（正的往身体那边摆）；grip 夹爪张开的毫米数。
+# =====================================================================================
+_CACHE = {}
+
+
+def part(name, *args):
+    """零件只建一次。"""
+    key = (name,) + args
+    if key not in _CACHE:
+        _CACHE[key] = globals()[name](*args)
+    return _CACHE[key]
+
+
+STOW = (60.0, 295.0, 0.0, 3.0)        # 桌面上收起来的姿态。预览的收纳姿态 60/270/15/3 真零件做不到（手会撞大臂和肩盖），见 README
+ELBOW_MAX = 125.0                     # 肘相对大臂最多折多少度（两个方向都是）；再折手就碰到大臂和舵机舱
+
+
+def frames(th1, th2, wrist):
+    U = Rot(th1, 0, 0)
+    e = (0.0, ap.upper_len * math.sin(th1 * D2R), -ap.upper_len * math.cos(th1 * D2R))
+    F = Pos(*e) * Rot(th2, 0, 0)
+    H = F * Pos(lay.uf, 0, -ap.fore_len) * Rot(0, wrist, 0) * Pos(lay.hand_off, 0, 0) * HAND_TO_F
+    return U, F, H
+
+
+def grasp_point(th1, th2, wrist, grip):
+    """夹持中心在手臂坐标里的位置。"""
+    U, F, H = frames(th1, th2, wrist)
+    p = (H * Pos(0, grasp_d(grip), 0)).position
+    return p.X, p.Y, p.Z
+
+
+def groups(pose=STOW, with_bracket=True, hardware=True):
+    """按“跟着哪一节动”分组：A 不动的、U 跟大臂、F 跟小臂、H 跟手。每组是 [(名字, 角色, 实体)]，都在手臂坐标里。"""
+    th1, th2, wrist, grip = pose
+    L = lay
+    U, F, H = frames(th1, th2, wrist)
+    d = (sts.t_body - sts.t_shaft_end) / 2
+    g = {"A": [], "U": [], "F": [], "H": []}
+    g["A"] += [("shoulder_module", "shell", part("shoulder_module")), ("shoulder_cap", "accent", part("shoulder_cap"))]
+    if with_bracket:
+        g["A"].append(("bracket", "dark", part("bracket")))
+    g["U"] += [("upper_arm", "shell", U * part("upper_arm")), ("pod", "shell", U * part("pod")), ("elbow_cap", "accent", U * part("elbow_cap"))]
+    g["F"] += [("forearm", "shell", F * part("forearm"))]
+    for n, r, s in hand_parts(grip, hardware):
+        g["H"].append((n, r, H * s))
+    if hardware:
+        sh = Pos(-L.panel_web - d, 0, 0)
+        g["A"].append(("ph_servo_shoulder", "ph_servo", sh * Rot(180, 0, 0) * Rot(0, 90, 0) * part("sts_body")))
+        g["U"].append(("shoulder_horn", "metal", U * sh * Rot(0, 90, 0) * part("sts_horn")))
+        el = Pos(L.plate_u + L.plate_t + d, 0, -ap.upper_len)
+        g["U"].append(("ph_servo_elbow", "ph_servo", U * el * Rot(180, 0, 0) * Rot(0, -90, 0) * part("sts_body")))
+        g["F"].append(("elbow_horn", "metal", F * Pos(L.plate_u + L.plate_t + d, 0, 0) * Rot(0, -90, 0) * part("sts_horn")))
+        wr = Pos(L.uf, L.y_wst, -ap.fore_len)
+        g["F"].append(("ph_servo_wrist", "ph_servo_s", F * wr * Rot(-90, 0, 0) * Rot(0, 0, 90) * part("sc09_body")))
+        g["H"].append(("wrist_horn", "metal", F * Pos(L.uf, 0, -ap.fore_len) * Rot(0, wrist, 0) * Pos(0, L.y_wst, 0) * Rot(-90, 0, 0) * part("sc09_horn")))
+        # 看得见的螺丝头：面板 4 颗 M3
+        heads = None
+        for sy in (-1, 1):
+            for sz in (-1, 1):
+                h = cx(2.75, -2.5, 0.5, y=sy * L.mount_dy, z=SH_ZC + sz * L.mount_dz)
+                heads = h if heads is None else heads + h
+        g["A"].append(("panel_screws", "metal", heads))
+    return g
+
+
+def assembly(pose=STOW, with_bracket=True, hardware=True):
+    """装好的样子。返回 [(名字, 角色, 实体)]，手臂坐标（肩轴在原点，桌面在 Z = -shoulder_z）。"""
+    g = groups(pose, with_bracket, hardware)
+    return g["A"] + g["U"] + g["F"] + g["H"]
+
+
+# =====================================================================================
+#  打印清单：每个零件转成打印姿态（Z=0 贴热床）。
+#  每项：(中文名, 实体, 材料, 层高, 这一面贴热床)。材料：gray = 哑光 PLA 深灰，orange = 哑光 PLA 橙，black = PETG 黑。
+# =====================================================================================
+def _bed(s, rot=None):
+    s = rot * s if rot is not None else s
+    b = s.bounding_box()
+    return Pos(-(b.min.X + b.max.X) / 2, -(b.min.Y + b.max.Y) / 2, -b.min.Z) * s
+
+
+FLIP = Rot(180, 0, 0)
+
+
+def printable():
+    P = part
+    return [
+        ("肩模块", _bed(P("shoulder_module"), ROT_OUT_DOWN), "gray", 0.2, "面板正面"),
+        ("大臂", _bed(P("upper_arm"), ROT_OUT_DOWN), "gray", 0.2, "朝外的平面"),
+        ("肘舵机舱", _bed(P("pod"), ROT_OUT_DOWN), "gray", 0.2, "最外面那一面，开口朝上"),
+        ("小臂", _bed(P("forearm"), ROT_IN_DOWN), "gray", 0.2, "朝身体的那一面"),
+        ("手掌", _bed(P("palm"), ROT_IN_DOWN), "gray", 0.12, "朝身体的侧面"),
+        ("夹板-右", _bed(P("jaw", 1), ROT_IN_DOWN), "gray", 0.12, "贴硅胶垫的那一面"),
+        ("夹板-左", _bed(P("jaw", -1), ROT_OUT_DOWN), "gray", 0.12, "贴硅胶垫的那一面"),
+        ("肩盖", _bed(P("shoulder_cap"), ROT_OUT_DOWN), "orange", 0.12, "朝外的那一面，两个销朝上"),
+        ("肘盖", _bed(P("elbow_cap"), ROT_OUT_DOWN), "orange", 0.12, "朝外的那一面，插销朝上"),
+        ("手腕盖", _bed(P("wrist_cap"), FLIP), "orange", 0.12, "朝外的那一面，插销朝上"),
+        ("内连杆-右-装舵盘", _bed(P("link_a", 1), FLIP), "black", 0.12, "有螺丝头沉槽的那一面"),
+        ("内连杆-左", _bed(P("link_a", -1)), "black", 0.12, "平放"),
+        ("外连杆框-右", _bed(P("link_b", 1), ROT_OUT_DOWN), "black", 0.12, "带竖板的那一侧"),
+        ("外连杆框-左", _bed(P("link_b", -1), ROT_IN_DOWN), "black", 0.12, "带竖板的那一侧"),
+        ("手掌底板", _bed(P("palm_plate")), "black", 0.12, "平的那一面，筋和短轴朝上"),
+        ("桌面支架", _bed(P("bracket"), ROT_OUT_DOWN), "black", 0.2, "立板正面"),
+    ]

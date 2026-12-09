@@ -1,0 +1,172 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#f4f2ee;font-family:-apple-system,"PingFang SC",sans-serif}
+</style></head><body>
+<svg width="1800" height="1100" viewBox="0 0 1800 1100" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <pattern id="leather" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#2b2b2e"/><circle cx="2" cy="2" r="1.1" fill="#232326"/><circle cx="6" cy="6" r="1.1" fill="#232326"/></pattern>
+ <pattern id="leatherC" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#9fd3c3"/><circle cx="2" cy="2" r="1.1" fill="#8cc6b5"/><circle cx="6" cy="6" r="1.1" fill="#8cc6b5"/></pattern>
+ <pattern id="knurl" width="6" height="40" patternUnits="userSpaceOnUse"><rect width="6" height="40" fill="#b9bcc0"/><rect width="2" height="40" fill="#8d9095"/></pattern>
+ <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9ebee"/><stop offset=".5" stop-color="#c3c6cb"/><stop offset="1" stop-color="#9ea2a8"/></linearGradient>
+ <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf8f1"/><stop offset="1" stop-color="#e6e0d3"/></linearGradient>
+ <radialGradient id="glass" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#3a4a5c"/><stop offset=".7" stop-color="#0c1118"/><stop offset="1" stop-color="#05070a"/></radialGradient>
+ <radialGradient id="eyeglow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#bff3ff"/><stop offset=".55" stop-color="#4fd2ff"/><stop offset="1" stop-color="#0b6f99" stop-opacity="0"/></radialGradient>
+ <radialGradient id="eyeglowP" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff0e8"/><stop offset=".55" stop-color="#ffb39a"/><stop offset="1" stop-color="#c8664a" stop-opacity="0"/></radialGradient>
+ <g id="tread">
+  <rect x="0" y="0" width="70" height="150" rx="35" fill="#26272a"/>
+  <g fill="#3a3b3f"><rect x="6" y="14" width="58" height="8" rx="3"/><rect x="6" y="34" width="58" height="8" rx="3"/><rect x="6" y="54" width="58" height="8" rx="3"/><rect x="6" y="74" width="58" height="8" rx="3"/><rect x="6" y="94" width="58" height="8" rx="3"/><rect x="6" y="114" width="58" height="8" rx="3"/><rect x="6" y="134" width="58" height="6" rx="3"/></g>
+ </g>
+</defs>
+
+<text x="60" y="70" font-size="40" font-weight="700" fill="#1d1d1f">原创机器人 草图 v0：「相机机身」方向</text>
+<text x="60" y="110" font-size="22" fill="#6e6e73">比例示意，不是最终外形。约 30 cm 高；头是一台「相机」，大镜头里是圆屏眼睛，旁边小取景窗里藏真摄像头。</text>
+
+<!-- ===== FRONT VIEW (tech palette) ===== -->
+<g transform="translate(140,170)">
+ <text x="170" y="0" font-size="24" font-weight="600" fill="#1d1d1f" text-anchor="middle">正面 · 黑银配色</text>
+ <!-- head: camera -->
+ <g transform="translate(20,40)">
+  <rect x="0" y="40" width="300" height="190" rx="28" fill="url(#leather)" stroke="#111" stroke-width="3"/>
+  <rect x="0" y="40" width="300" height="56" rx="28" fill="url(#metal)" stroke="#111" stroke-width="3"/>
+  <rect x="0" y="76" width="300" height="20" fill="url(#metal)"/>
+  <line x1="0" y1="96" x2="300" y2="96" stroke="#111" stroke-width="3"/>
+  <rect x="0" y="205" width="300" height="25" rx="12" fill="url(#metal)" stroke="#111" stroke-width="3"/>
+  <!-- top dials -->
+  <rect x="30" y="14" width="56" height="30" rx="6" fill="url(#knurl)" stroke="#111" stroke-width="3"/>
+  <rect x="214" y="18" width="46" height="26" rx="6" fill="url(#knurl)" stroke="#111" stroke-width="3"/>
+  <circle cx="160" cy="34" r="9" fill="#ff7a1a" stroke="#111" stroke-width="3"/>
+  <!-- viewfinder (real camera) -->
+  <rect x="222" y="108" width="54" height="36" rx="8" fill="url(#glass)" stroke="#111" stroke-width="3"/>
+  <circle cx="249" cy="126" r="8" fill="#0a0d12" stroke="#5b6b7c" stroke-width="2"/>
+  <!-- big lens = eye -->
+  <circle cx="130" cy="150" r="78" fill="url(#metal)" stroke="#111" stroke-width="3"/>
+  <circle cx="130" cy="150" r="66" fill="#1a1b1e" stroke="#111" stroke-width="2"/>
+  <circle cx="130" cy="150" r="56" fill="url(#glass)"/>
+  <circle cx="130" cy="150" r="30" fill="url(#eyeglow)"/>
+  <circle cx="130" cy="150" r="12" fill="#e9fbff"/>
+  <circle cx="108" cy="128" r="7" fill="#fff" opacity=".8"/>
+  <g stroke="#55575c" stroke-width="2"><line x1="130" y1="72" x2="130" y2="80"/><line x1="208" y1="150" x2="200" y2="150"/><line x1="52" y1="150" x2="60" y2="150"/></g>
+  <circle cx="232" cy="185" r="6" fill="#4fd2ff"/>
+ </g>
+ <!-- neck -->
+ <rect x="150" y="270" width="40" height="40" fill="#8d9095" stroke="#111" stroke-width="3"/>
+ <path d="M160 272 q-14 18 0 38" stroke="#ff7a1a" stroke-width="5" fill="none"/>
+ <!-- body -->
+ <g transform="translate(40,305)">
+  <rect x="0" y="0" width="260" height="170" rx="22" fill="url(#metal)" stroke="#111" stroke-width="3"/>
+  <rect x="18" y="22" width="224" height="96" rx="12" fill="url(#leather)" stroke="#111" stroke-width="2"/>
+  <g fill="#1a1b1e"><rect x="40" y="40" width="70" height="6" rx="3"/><rect x="40" y="56" width="70" height="6" rx="3"/><rect x="40" y="72" width="70" height="6" rx="3"/><rect x="40" y="88" width="70" height="6" rx="3"/></g>
+  <rect x="140" y="40" width="82" height="22" rx="5" fill="#0d1014" stroke="#333" stroke-width="2"/>
+  <rect x="144" y="44" width="56" height="14" rx="3" fill="#4fd2ff"/>
+  <circle cx="160" cy="92" r="9" fill="#ff7a1a"/><circle cx="188" cy="92" r="9" fill="#d9dbde" stroke="#111" stroke-width="2"/><circle cx="214" cy="92" r="9" fill="#d9dbde" stroke="#111" stroke-width="2"/>
+  <rect x="0" y="134" width="260" height="10" fill="#4fd2ff" opacity=".85"/>
+ </g>
+ <!-- arms -->
+ <g stroke="#111" stroke-width="3">
+  <rect x="2" y="335" width="38" height="24" rx="10" fill="url(#metal)"/>
+  <rect x="8" y="355" width="22" height="70" rx="8" fill="#2b2b2e"/>
+  <path d="M6 425 h12 v22 h-6 z M20 425 h12 l-6 22 h-6 z" fill="url(#metal)"/>
+  <rect x="300" y="335" width="38" height="24" rx="10" fill="url(#metal)"/>
+  <rect x="310" y="355" width="22" height="70" rx="8" fill="#2b2b2e"/>
+  <path d="M308 425 h12 v22 h-6 z M322 425 h12 l-6 22 h-6 z" fill="url(#metal)"/>
+ </g>
+ <!-- treads -->
+ <rect x="20" y="470" width="300" height="70" rx="34" fill="#26272a" stroke="#111" stroke-width="3"/>
+ <g fill="#3a3b3f"><rect x="40" y="478" width="10" height="54" rx="3"/><rect x="70" y="478" width="10" height="54" rx="3"/><rect x="100" y="478" width="10" height="54" rx="3"/><rect x="230" y="478" width="10" height="54" rx="3"/><rect x="260" y="478" width="10" height="54" rx="3"/><rect x="290" y="478" width="10" height="54" rx="3"/></g>
+ <rect x="125" y="474" width="90" height="62" rx="10" fill="url(#metal)" stroke="#111" stroke-width="3"/>
+ <circle cx="150" cy="505" r="6" fill="#ff3b30"/><circle cx="190" cy="505" r="6" fill="#ff3b30"/>
+ <line x1="0" y1="560" x2="340" y2="560" stroke="#c7c7cc" stroke-width="2"/>
+ <!-- dimension -->
+ <g stroke="#8e8e93" stroke-width="2" fill="#8e8e93"><line x1="375" y1="54" x2="375" y2="540"/><line x1="365" y1="54" x2="385" y2="54"/><line x1="365" y1="540" x2="385" y2="540"/></g>
+ <text x="392" y="305" font-size="22" fill="#6e6e73">≈30 cm</text>
+</g>
+
+<!-- ===== SIDE VIEW ===== -->
+<g transform="translate(720,170)">
+ <text x="170" y="0" font-size="24" font-weight="600" fill="#1d1d1f" text-anchor="middle">侧面</text>
+ <!-- head side -->
+ <g transform="translate(70,40)">
+  <rect x="0" y="40" width="150" height="190" rx="24" fill="url(#leather)" stroke="#111" stroke-width="3"/>
+  <rect x="0" y="40" width="150" height="56" rx="24" fill="url(#metal)" stroke="#111" stroke-width="3"/>
+  <rect x="0" y="76" width="150" height="20" fill="url(#metal)"/>
+  <line x1="0" y1="96" x2="150" y2="96" stroke="#111" stroke-width="3"/>
+  <rect x="0" y="205" width="150" height="25" rx="12" fill="url(#metal)" stroke="#111" stroke-width="3"/>
+  <rect x="30" y="14" width="50" height="30" rx="6" fill="url(#knurl)" stroke="#111" stroke-width="3"/>
+  <!-- lens barrel -->
+  <rect x="150" y="90" width="60" height="120" rx="10" fill="url(#metal)" stroke="#111" stroke-width="3"/>
+  <rect x="160" y="90" width="10" height="120" fill="url(#knurl)"/>
+  <rect x="185" y="90" width="10" height="120" fill="url(#knurl)"/>
+  <rect x="206" y="96" width="14" height="108" rx="5" fill="#1a1b1e" stroke="#111" stroke-width="3"/>
+  <!-- strap lug -->
+  <circle cx="20" cy="120" r="8" fill="url(#metal)" stroke="#111" stroke-width="2"/>
+  <circle cx="20" cy="120" r="3" fill="#111"/>
+ </g>
+ <!-- neck (pan/tilt) -->
+ <rect x="125" y="270" width="40" height="40" fill="#8d9095" stroke="#111" stroke-width="3"/>
+ <circle cx="145" cy="285" r="12" fill="url(#metal)" stroke="#111" stroke-width="3"/>
+ <path d="M165 275 q24 20 0 40" stroke="#ff7a1a" stroke-width="5" fill="none"/>
+ <!-- body -->
+ <rect x="40" y="305" width="220" height="170" rx="22" fill="url(#metal)" stroke="#111" stroke-width="3"/>
+ <rect x="56" y="327" width="188" height="96" rx="12" fill="url(#leather)" stroke="#111" stroke-width="2"/>
+ <circle cx="150" cy="372" r="26" fill="url(#metal)" stroke="#111" stroke-width="3"/>
+ <circle cx="150" cy="372" r="10" fill="#1a1b1e"/>
+ <rect x="150" y="365" width="120" height="16" rx="7" fill="#2b2b2e" stroke="#111" stroke-width="3"/>
+ <rect x="40" y="439" width="220" height="10" fill="#4fd2ff" opacity=".85"/>
+ <!-- tread side -->
+ <rect x="10" y="470" width="280" height="76" rx="38" fill="#26272a" stroke="#111" stroke-width="3"/>
+ <circle cx="50" cy="508" r="26" fill="url(#metal)" stroke="#111" stroke-width="3"/>
+ <circle cx="250" cy="508" r="26" fill="url(#metal)" stroke="#111" stroke-width="3"/>
+ <circle cx="150" cy="514" r="16" fill="#8d9095" stroke="#111" stroke-width="3"/>
+ <circle cx="50" cy="508" r="7" fill="#111"/><circle cx="250" cy="508" r="7" fill="#111"/>
+ <line x1="0" y1="560" x2="300" y2="560" stroke="#c7c7cc" stroke-width="2"/>
+</g>
+
+<!-- ===== SOFT PALETTE FRONT (head only + body small) ===== -->
+<g transform="translate(1180,170)">
+ <text x="170" y="0" font-size="24" font-weight="600" fill="#1d1d1f" text-anchor="middle">同一造型 · 柔和配色</text>
+ <g transform="translate(20,40)">
+  <rect x="0" y="40" width="300" height="190" rx="28" fill="url(#leatherC)" stroke="#5b6b66" stroke-width="3"/>
+  <rect x="0" y="40" width="300" height="56" rx="28" fill="url(#cream)" stroke="#5b6b66" stroke-width="3"/>
+  <rect x="0" y="76" width="300" height="20" fill="url(#cream)"/>
+  <line x1="0" y1="96" x2="300" y2="96" stroke="#5b6b66" stroke-width="3"/>
+  <rect x="0" y="205" width="300" height="25" rx="12" fill="url(#cream)" stroke="#5b6b66" stroke-width="3"/>
+  <rect x="30" y="14" width="56" height="30" rx="6" fill="#e9e3d6" stroke="#5b6b66" stroke-width="3"/>
+  <rect x="214" y="18" width="46" height="26" rx="6" fill="#e9e3d6" stroke="#5b6b66" stroke-width="3"/>
+  <circle cx="160" cy="34" r="9" fill="#ff9e85" stroke="#5b6b66" stroke-width="3"/>
+  <rect x="222" y="108" width="54" height="36" rx="8" fill="url(#glass)" stroke="#5b6b66" stroke-width="3"/>
+  <circle cx="130" cy="150" r="78" fill="url(#cream)" stroke="#5b6b66" stroke-width="3"/>
+  <circle cx="130" cy="150" r="66" fill="#3b3f45"/>
+  <circle cx="130" cy="150" r="56" fill="url(#glass)"/>
+  <!-- happy eye (arc) -->
+  <path d="M100 160 q30 -36 60 0" stroke="#ffb39a" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <circle cx="232" cy="185" r="6" fill="#ff9e85"/>
+ </g>
+ <rect x="150" y="270" width="40" height="40" fill="#cfc8b9" stroke="#5b6b66" stroke-width="3"/>
+ <g transform="translate(40,305)">
+  <rect x="0" y="0" width="260" height="170" rx="22" fill="url(#cream)" stroke="#5b6b66" stroke-width="3"/>
+  <rect x="18" y="22" width="224" height="96" rx="12" fill="url(#leatherC)" stroke="#5b6b66" stroke-width="2"/>
+  <rect x="140" y="40" width="82" height="22" rx="5" fill="#3b3f45"/>
+  <rect x="144" y="44" width="56" height="14" rx="3" fill="#ffb39a"/>
+  <circle cx="160" cy="92" r="9" fill="#ff9e85"/><circle cx="188" cy="92" r="9" fill="#fbf8f1" stroke="#5b6b66" stroke-width="2"/><circle cx="214" cy="92" r="9" fill="#fbf8f1" stroke="#5b6b66" stroke-width="2"/>
+  <rect x="0" y="134" width="260" height="10" fill="#ffb39a" opacity=".9"/>
+ </g>
+ <rect x="20" y="470" width="300" height="70" rx="34" fill="#cfc8b9" stroke="#5b6b66" stroke-width="3"/>
+ <rect x="125" y="474" width="90" height="62" rx="10" fill="url(#cream)" stroke="#5b6b66" stroke-width="3"/>
+ <line x1="0" y1="560" x2="340" y2="560" stroke="#c7c7cc" stroke-width="2"/>
+</g>
+
+<!-- ===== callouts ===== -->
+<g font-size="21" fill="#3a3a3c">
+ <text x="60" y="800" font-weight="700" font-size="24" fill="#1d1d1f">各部分是干嘛的</text>
+ <text x="60" y="840">① 大镜头 = 眼睛：镜头环里是一块圆屏，显示眼神，会眨眼、眯眼、笑</text>
+ <text x="60" y="875">② 右上小取景窗：藏真正的摄像头，看人、认东西、避障</text>
+ <text x="60" y="910">③ 顶盖滚花拨轮：一个是音量/开关，一个能按（叫醒它）；橙色小点是状态灯</text>
+ <text x="60" y="945">④ 脖子：舵机控制左右转、上下点头，橙色线缆外露，有机械感</text>
+ <text x="60" y="980">⑤ 胸口：左边格栅 = 喇叭，右边小屏 = 电量表，三个按钮可以真按</text>
+ <text x="960" y="840">⑥ 腰线灯带：心情颜色（开心、困、没电）</text>
+ <text x="960" y="875">⑦ 两只手臂：肩部舵机抬手，前端小夹爪拿轻东西</text>
+ <text x="960" y="910">⑧ 履带底盘：前面两个红点 = 测距和防跌落传感器</text>
+ <text x="960" y="945">⑨ 材质：金属感顶盖 + 皮纹贴片，边角磨出银色就是最好看的做旧</text>
+ <text x="960" y="980">⑩ 中间的面板可拆，换一套颜色就是右边的柔和版</text>
+</g>
+<text x="60" y="1060" font-size="18" fill="#8e8e93">Chitu · 2026-12-06 草图 v0 · ~/code/walle/docs/concept</text>
+</svg></body></html>

@@ -1,0 +1,147 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#f4f2ee;font-family:-apple-system,"PingFang SC",sans-serif}</style></head><body>
+<svg width="1800" height="1180" viewBox="0 0 1800 1180" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5f66"/><stop offset="1" stop-color="#3a3e44"/></linearGradient>
+ <linearGradient id="grL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a9099"/><stop offset="1" stop-color="#5d636b"/></linearGradient>
+ <linearGradient id="or" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa24a"/><stop offset="1" stop-color="#e36d12"/></linearGradient>
+ <radialGradient id="scr" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#16202b"/><stop offset="1" stop-color="#05080c"/></radialGradient>
+ <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#dffaff"/><stop offset=".5" stop-color="#57d6ff"/><stop offset="1" stop-color="#0a6f99" stop-opacity="0"/></radialGradient>
+ <g id="head">
+  <line x1="208" y1="10" x2="230" y2="-30" stroke-width="4"/><circle cx="232" cy="-34" r="8" fill="#57d6ff"/>
+  <rect x="0" y="0" width="260" height="120" rx="60" fill="url(#grL)"/>
+  <rect x="18" y="16" width="224" height="88" rx="44" fill="url(#scr)"/>
+  <ellipse cx="80" cy="60" rx="30" ry="34" fill="url(#glow)" stroke="none"/><ellipse cx="180" cy="60" rx="30" ry="34" fill="url(#glow)" stroke="none"/>
+  <circle cx="80" cy="60" r="12" fill="#eafcff" stroke="none"/><circle cx="180" cy="60" r="12" fill="#eafcff" stroke="none"/>
+  <path d="M18 36 q112 -40 224 0 v-6 q-112 -40 -224 0z" fill="url(#or)"/>
+  <rect x="-24" y="32" width="30" height="58" rx="12" fill="url(#or)"/><rect x="254" y="32" width="30" height="58" rx="12" fill="url(#or)"/>
+  <circle cx="130" cy="80" r="7" fill="#2a3644" stroke="#57d6ff" stroke-width="2"/>
+ </g>
+ <g id="treadF">
+  <rect x="0" y="0" width="96" height="100" rx="20" fill="#26282c"/>
+  <g fill="#3c3f44" stroke="none"><rect x="8" y="12" width="80" height="8" rx="3"/><rect x="8" y="30" width="80" height="8" rx="3"/><rect x="8" y="48" width="80" height="8" rx="3"/><rect x="8" y="66" width="80" height="8" rx="3"/><rect x="8" y="84" width="80" height="8" rx="3"/></g>
+ </g>
+ <g id="paddle"><rect x="0" y="0" width="40" height="20" rx="6" fill="url(#or)"/><rect x="-2" y="18" width="20" height="44" rx="5" fill="url(#grL)"/><rect x="22" y="18" width="20" height="44" rx="5" fill="url(#grL)"/><rect x="0" y="54" width="16" height="6" rx="3" fill="#2a2d31" stroke="none"/><rect x="24" y="54" width="16" height="6" rx="3" fill="#2a2d31" stroke="none"/></g>
+</defs>
+<text x="60" y="70" font-size="40" font-weight="700" fill="#1d1d1f">原创机器人 草图 v2：前开门百宝箱 + 信息屏 + 平板夹爪</text>
+<text x="60" y="110" font-size="22" fill="#6e6e73">比例示意。约 30 cm 高（脖子伸直 34 cm）。在 v1 基础上：肚子是往前放下的门（百宝箱），门上方加横向信息屏，胸口改成心情灯带，手换成宽口平板夹爪。</text>
+
+<!-- ===== FRONT CLOSED ===== -->
+<g transform="translate(90,190)" stroke="#15171a" stroke-width="3" stroke-linejoin="round">
+ <text x="190" y="-20" font-size="24" font-weight="600" fill="#1d1d1f" text-anchor="middle" stroke="none">正面 · 门关着</text>
+ <use href="#head" transform="translate(60,40)"/>
+ <rect x="172" y="158" width="36" height="24" rx="6" fill="url(#grL)"/><circle cx="190" cy="192" r="14" fill="url(#or)"/><rect x="176" y="202" width="28" height="34" rx="6" fill="url(#gr)"/>
+ <path d="M206 164 q24 36 0 72" stroke="#e36d12" stroke-width="5" fill="none"/>
+ <!-- body -->
+ <path d="M100 236 h180 l36 236 h-252 z" fill="url(#gr)"/>
+ <!-- info bar screen -->
+ <rect x="112" y="252" width="156" height="50" rx="8" fill="url(#scr)"/>
+ <text x="190" y="273" font-size="13" fill="#57d6ff" text-anchor="middle" stroke="none">♪ 小星星</text>
+ <text x="190" y="292" font-size="11" fill="#9fdcf2" text-anchor="middle" stroke="none">一闪一闪亮晶晶</text>
+ <!-- mood band -->
+ <path d="M106 312 h168 l2 10 h-172 z" fill="#57d6ff" stroke="none" opacity=".9"/>
+ <!-- speaker dots -->
+ <g fill="#2a2d31" stroke="none"><circle cx="118" cy="275" r="3"/><circle cx="262" cy="275" r="3"/></g>
+ <!-- front door (closed) -->
+ <path d="M98 332 h184 l20 128 h-224 z" fill="url(#grL)"/>
+ <rect x="150" y="350" width="80" height="14" rx="7" fill="url(#or)"/>
+ <g stroke="#2a2d31" stroke-width="2" fill="none"><path d="M112 384 h156"/><path d="M108 404 h164"/></g>
+ <rect x="92" y="452" width="196" height="10" rx="4" fill="#2a2d31"/>
+ <circle cx="104" cy="457" r="5" fill="url(#or)"/><circle cx="276" cy="457" r="5" fill="url(#or)"/>
+ <text x="190" y="436" font-size="13" fill="#2a2d31" text-anchor="middle" stroke="none">百宝箱</text>
+ <!-- arms -->
+ <circle cx="92" cy="262" r="20" fill="url(#or)"/><circle cx="288" cy="262" r="20" fill="url(#or)"/>
+ <rect x="56" y="272" width="30" height="86" rx="12" fill="url(#grL)" transform="rotate(10 71 272)"/>
+ <rect x="296" y="272" width="30" height="86" rx="12" fill="url(#grL)" transform="rotate(-10 311 272)"/>
+ <use href="#paddle" transform="translate(42,350) rotate(10)"/>
+ <use href="#paddle" transform="translate(300,358) rotate(-10)"/>
+ <use href="#treadF" transform="translate(50,470)"/><use href="#treadF" transform="translate(234,470)"/>
+ <rect x="146" y="476" width="88" height="40" rx="8" fill="url(#or)"/>
+ <circle cx="170" cy="496" r="7" fill="#ff3b30"/><circle cx="210" cy="496" r="7" fill="#ff3b30"/>
+ <line x1="20" y1="572" x2="360" y2="572" stroke="#c7c7cc" stroke-width="2"/>
+ <g stroke="#8e8e93" stroke-width="2"><line x1="390" y1="6" x2="390" y2="570"/><line x1="380" y1="6" x2="400" y2="6"/><line x1="380" y1="570" x2="400" y2="570"/></g>
+ <text x="402" y="300" font-size="22" fill="#6e6e73" stroke="none">≈30 cm</text>
+</g>
+
+<!-- ===== SIDE: door open, arm placing ===== -->
+<g transform="translate(640,190)" stroke="#15171a" stroke-width="3" stroke-linejoin="round">
+ <text x="220" y="-20" font-size="24" font-weight="600" fill="#1d1d1f" text-anchor="middle" stroke="none">侧面 · 门放下，手把宝贝放上去</text>
+ <!-- body side -->
+ <path d="M130 236 h130 l40 236 h-210 z" fill="url(#gr)"/>
+ <rect x="80" y="300" width="34" height="120" rx="8" fill="url(#or)"/>
+ <text x="64" y="292" font-size="13" fill="#6e6e73" stroke="none">电池仓</text>
+ <!-- open cavity -->
+ <path d="M248 332 l18 128 h-26 l-14 -128 z" fill="#111"/>
+ <!-- door dropped ~ -40deg as ramp -->
+ <g transform="translate(296,460) rotate(-40)">
+  <rect x="0" y="-12" width="134" height="12" rx="4" fill="url(#grL)"/>
+  <rect x="120" y="-24" width="14" height="14" rx="3" fill="url(#or)"/>
+ </g>
+ <circle cx="296" cy="458" r="7" fill="url(#or)"/>
+ <!-- treasure item on ramp -->
+ <circle cx="368" cy="398" r="13" fill="#ffd60a"/>
+ <!-- info screen side edge + band -->
+ <rect x="268" y="252" width="10" height="50" fill="#05080c"/>
+ <path d="M266 312 h12 l2 10 h-12 z" fill="#57d6ff" stroke="none"/>
+ <!-- neck forward -->
+ <circle cx="230" cy="236" r="14" fill="url(#or)"/>
+ <rect x="226" y="166" width="26" height="74" rx="6" fill="url(#gr)" transform="rotate(28 239 236)"/>
+ <circle cx="272" cy="170" r="13" fill="url(#or)"/>
+ <path d="M220 236 q0 -50 46 -74" stroke="#e36d12" stroke-width="5" fill="none"/>
+ <!-- head side looking down at item -->
+ <g transform="rotate(20 330 120)">
+  <rect x="236" y="64" width="170" height="110" rx="55" fill="url(#grL)"/>
+  <rect x="370" y="78" width="44" height="82" rx="30" fill="url(#scr)"/>
+  <rect x="266" y="90" width="30" height="58" rx="12" fill="url(#or)"/>
+  <line x1="320" y1="66" x2="306" y2="24" stroke-width="4"/><circle cx="304" cy="20" r="8" fill="#57d6ff"/>
+ </g>
+ <!-- arm reaching down to ramp -->
+ <circle cx="214" cy="262" r="20" fill="url(#or)"/>
+ <rect x="212" y="252" width="110" height="26" rx="12" fill="url(#grL)" transform="rotate(42 214 262)"/>
+ <g transform="translate(300,330) rotate(42)"><rect x="0" y="-12" width="20" height="40" rx="6" fill="url(#or)"/><rect x="18" y="-12" width="44" height="18" rx="5" fill="url(#grL)"/><rect x="18" y="12" width="44" height="18" rx="5" fill="url(#grL)"/></g>
+ <!-- tread side -->
+ <path d="M60 490 L120 462 H310 L350 490 L320 572 H90 Z" fill="#26282c"/>
+ <circle cx="116" cy="532" r="30" fill="url(#grL)"/><circle cx="310" cy="532" r="30" fill="url(#grL)"/><circle cx="213" cy="540" r="20" fill="url(#or)"/>
+ <circle cx="116" cy="532" r="8" fill="#15171a"/><circle cx="310" cy="532" r="8" fill="#15171a"/>
+ <line x1="30" y1="572" x2="470" y2="572" stroke="#c7c7cc" stroke-width="2"/>
+ <!-- callout: door stops 40deg -->
+ <text x="400" y="470" font-size="15" fill="#6e6e73" stroke="none">门只放到约 40°</text>
+ <text x="400" y="490" font-size="15" fill="#6e6e73" stroke="none">当斜坡，不碰地</text>
+</g>
+
+<!-- ===== FRONT OPEN ===== -->
+<g transform="translate(1280,190)" stroke="#15171a" stroke-width="3" stroke-linejoin="round">
+ <text x="190" y="-20" font-size="24" font-weight="600" fill="#1d1d1f" text-anchor="middle" stroke="none">正面 · 门打开</text>
+ <use href="#head" transform="translate(60,40)"/>
+ <rect x="172" y="158" width="36" height="24" rx="6" fill="url(#grL)"/><circle cx="190" cy="192" r="14" fill="url(#or)"/><rect x="176" y="202" width="28" height="34" rx="6" fill="url(#gr)"/>
+ <path d="M100 236 h180 l36 236 h-252 z" fill="url(#gr)"/>
+ <rect x="112" y="252" width="156" height="50" rx="8" fill="url(#scr)"/>
+ <text x="190" y="273" font-size="13" fill="#ffd60a" text-anchor="middle" stroke="none">收到宝贝 #12</text>
+ <text x="190" y="292" font-size="11" fill="#9fdcf2" text-anchor="middle" stroke="none">黄色瓶盖 · 客厅</text>
+ <path d="M106 312 h168 l2 10 h-172 z" fill="#ffd60a" stroke="none"/>
+ <!-- open cavity with items -->
+ <path d="M104 332 h172 l16 124 h-204 z" fill="#101215"/>
+ <circle cx="150" cy="430" r="12" fill="#ffd60a" stroke="none"/><rect x="180" y="420" width="26" height="22" rx="3" fill="#ff3b30" stroke="none"/><circle cx="234" cy="432" r="10" fill="#57d6ff" stroke="none"/>
+ <!-- door lowered (foreshortened) -->
+ <path d="M90 456 h200 l26 40 h-252 z" fill="url(#grL)"/>
+ <circle cx="104" cy="458" r="5" fill="url(#or)"/><circle cx="276" cy="458" r="5" fill="url(#or)"/>
+ <circle cx="92" cy="262" r="20" fill="url(#or)"/><circle cx="288" cy="262" r="20" fill="url(#or)"/>
+ <rect x="56" y="272" width="30" height="86" rx="12" fill="url(#grL)" transform="rotate(10 71 272)"/>
+ <rect x="296" y="272" width="30" height="86" rx="12" fill="url(#grL)" transform="rotate(-10 311 272)"/>
+ <use href="#paddle" transform="translate(42,350) rotate(10)"/>
+ <use href="#paddle" transform="translate(300,358) rotate(-10)"/>
+ <use href="#treadF" transform="translate(50,470)"/><use href="#treadF" transform="translate(234,470)"/>
+ <line x1="20" y1="572" x2="360" y2="572" stroke="#c7c7cc" stroke-width="2"/>
+</g>
+
+<!-- notes -->
+<g font-size="20" fill="#3a3a3c" transform="translate(60,830)">
+ <text x="0" y="0" font-weight="700" font-size="24" fill="#1d1d1f">这一版改了什么</text>
+ <text x="0" y="40">① 百宝箱 = 肚子前门：下边合页，一个舵机放下到约 40° 当斜坡，手把东西放上去，门一抬东西就滑进去</text>
+ <text x="0" y="75">② 信息屏：门上方的横向长条屏，放歌显示歌名歌词，平时显示时间、电量、它在干嘛、收到第几个宝贝</text>
+ <text x="0" y="110">③ 心情灯带：屏幕下面一条，颜色跟着心情变；收到宝贝时变成黄色转一圈</text>
+ <text x="0" y="145">④ 手：宽口平板夹爪，两片对夹，内侧贴防滑硅胶条，夹鞋子、玩偶、积木都稳</text>
+ <text x="0" y="180">⑤ 头、脖子、履带跟 v1 一样：护目镜屏双眼 + 机械眼睑 + 耳朵 + 天线；摄像头在两眼中间；电池仓在背后，螺丝固定</text>
+ <text x="0" y="215">⑥ 信息屏两侧的小孔是喇叭；两条履带中间的红点是测距和防跌落传感器</text>
+</g>
+<text x="60" y="1150" font-size="18" fill="#8e8e93">Chitu · 2026-12-06 草图 v2 · ~/code/walle/docs/concept/bot-v2.png</text>
+</svg></body></html>

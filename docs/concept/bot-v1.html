@@ -1,0 +1,144 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#f4f2ee;font-family:-apple-system,"PingFang SC",sans-serif}</style></head><body>
+<svg width="1800" height="1150" viewBox="0 0 1800 1150" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5f66"/><stop offset="1" stop-color="#3a3e44"/></linearGradient>
+ <linearGradient id="grL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a9099"/><stop offset="1" stop-color="#5d636b"/></linearGradient>
+ <linearGradient id="or" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa24a"/><stop offset="1" stop-color="#e36d12"/></linearGradient>
+ <linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf8f1"/><stop offset="1" stop-color="#e3dccd"/></linearGradient>
+ <linearGradient id="mi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6e6d6"/><stop offset="1" stop-color="#86c9b4"/></linearGradient>
+ <radialGradient id="scr" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#16202b"/><stop offset="1" stop-color="#05080c"/></radialGradient>
+ <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#dffaff"/><stop offset=".5" stop-color="#57d6ff"/><stop offset="1" stop-color="#0a6f99" stop-opacity="0"/></radialGradient>
+ <radialGradient id="glowP" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3ec"/><stop offset=".5" stop-color="#ffab92"/><stop offset="1" stop-color="#c8664a" stop-opacity="0"/></radialGradient>
+</defs>
+<text x="60" y="70" font-size="40" font-weight="700" fill="#1d1d1f">原创机器人 草图 v1</text>
+<text x="60" y="110" font-size="22" fill="#6e6e73">比例示意。保留那种「会看你、会歪头、会伸手」的互动感，但头、身体、履带都是我们自己的形状。约 30 cm 高（脖子伸直时 34 cm）。</text>
+
+<!-- ============ FRONT (graphite + orange) ============ -->
+<g transform="translate(110,160)" stroke="#15171a" stroke-width="3" stroke-linejoin="round">
+ <text x="190" y="0" font-size="24" font-weight="600" fill="#1d1d1f" text-anchor="middle" stroke="none">正面 · 石墨灰配橙</text>
+ <!-- antenna -->
+ <line x1="268" y1="70" x2="290" y2="30" stroke-width="4"/><circle cx="292" cy="26" r="8" fill="#57d6ff"/>
+ <!-- head: wide visor capsule -->
+ <rect x="60" y="60" width="260" height="120" rx="60" fill="url(#grL)"/>
+ <rect x="78" y="76" width="224" height="88" rx="44" fill="url(#scr)"/>
+ <!-- eyes on one screen -->
+ <ellipse cx="140" cy="120" rx="30" ry="34" fill="url(#glow)" stroke="none"/>
+ <ellipse cx="240" cy="120" rx="30" ry="34" fill="url(#glow)" stroke="none"/>
+ <circle cx="140" cy="120" r="12" fill="#eafcff" stroke="none"/><circle cx="240" cy="120" r="12" fill="#eafcff" stroke="none"/>
+ <!-- eyelid shutters (mechanical) -->
+ <path d="M78 96 q112 -40 224 0 v-6 q-112 -40 -224 0z" fill="url(#or)"/>
+ <!-- ear pods -->
+ <rect x="36" y="92" width="30" height="58" rx="12" fill="url(#or)"/>
+ <rect x="314" y="92" width="30" height="58" rx="12" fill="url(#or)"/>
+ <circle cx="51" cy="121" r="6" fill="#15171a"/><circle cx="329" cy="121" r="6" fill="#15171a"/>
+ <!-- camera dot between eyes -->
+ <circle cx="190" cy="138" r="7" fill="#2a3644" stroke="#57d6ff" stroke-width="2"/>
+ <!-- neck: two-segment -->
+ <rect x="172" y="178" width="36" height="26" rx="6" fill="url(#grL)"/>
+ <circle cx="190" cy="214" r="14" fill="url(#or)"/>
+ <rect x="176" y="224" width="28" height="40" rx="6" fill="url(#gr)"/>
+ <path d="M206 186 q24 40 0 80" stroke="#e36d12" stroke-width="5" fill="none"/>
+ <!-- body: trapezoid, wider at bottom -->
+ <path d="M108 264 h164 l34 190 h-232 z" fill="url(#gr)"/>
+ <path d="M126 284 h128 l20 110 h-168 z" fill="url(#grL)"/>
+ <!-- chest ring display -->
+ <circle cx="190" cy="334" r="34" fill="url(#scr)"/>
+ <circle cx="190" cy="334" r="24" fill="none" stroke="#57d6ff" stroke-width="5" stroke-dasharray="110 50"/>
+ <!-- vents -->
+ <g fill="#2a2d31" stroke="none"><rect x="122" y="404" width="136" height="6" rx="3"/><rect x="118" y="418" width="144" height="6" rx="3"/><rect x="114" y="432" width="152" height="6" rx="3"/></g>
+ <!-- shoulders + arms -->
+ <circle cx="98" cy="292" r="20" fill="url(#or)"/><circle cx="282" cy="292" r="20" fill="url(#or)"/>
+ <rect x="56" y="300" width="30" height="80" rx="12" fill="url(#grL)" transform="rotate(14 71 300)"/>
+ <rect x="298" y="296" width="30" height="80" rx="12" fill="url(#grL)" transform="rotate(-30 313 296)"/>
+ <!-- hands: 3 finger -->
+ <g transform="translate(40,378) rotate(14)"><rect x="0" y="0" width="34" height="18" rx="6" fill="url(#or)"/><rect x="2" y="16" width="8" height="22" rx="4" fill="url(#grL)"/><rect x="13" y="16" width="8" height="24" rx="4" fill="url(#grL)"/><rect x="24" y="16" width="8" height="22" rx="4" fill="url(#grL)"/></g>
+ <g transform="translate(330,358) rotate(-30)"><rect x="0" y="0" width="34" height="18" rx="6" fill="url(#or)"/><rect x="2" y="16" width="8" height="22" rx="4" fill="url(#grL)"/><rect x="13" y="16" width="8" height="24" rx="4" fill="url(#grL)"/><rect x="24" y="16" width="8" height="22" rx="4" fill="url(#grL)"/></g>
+ <!-- treads front: two pods -->
+ <rect x="54" y="450" width="96" height="100" rx="20" fill="#26282c"/>
+ <rect x="230" y="450" width="96" height="100" rx="20" fill="#26282c"/>
+ <g fill="#3c3f44" stroke="none"><rect x="62" y="462" width="80" height="8" rx="3"/><rect x="62" y="480" width="80" height="8" rx="3"/><rect x="62" y="498" width="80" height="8" rx="3"/><rect x="62" y="516" width="80" height="8" rx="3"/><rect x="62" y="534" width="80" height="8" rx="3"/>
+ <rect x="238" y="462" width="80" height="8" rx="3"/><rect x="238" y="480" width="80" height="8" rx="3"/><rect x="238" y="498" width="80" height="8" rx="3"/><rect x="238" y="516" width="80" height="8" rx="3"/><rect x="238" y="534" width="80" height="8" rx="3"/></g>
+ <rect x="150" y="458" width="80" height="44" rx="8" fill="url(#or)"/>
+ <circle cx="172" cy="480" r="7" fill="#ff3b30"/><circle cx="208" cy="480" r="7" fill="#ff3b30"/>
+ <line x1="20" y1="552" x2="360" y2="552" stroke="#c7c7cc" stroke-width="2"/>
+ <g stroke="#8e8e93" stroke-width="2"><line x1="395" y1="26" x2="395" y2="550"/><line x1="385" y1="26" x2="405" y2="26"/><line x1="385" y1="550" x2="405" y2="550"/></g>
+ <text x="410" y="290" font-size="22" fill="#6e6e73" stroke="none">≈30 cm</text>
+</g>
+
+<!-- ============ SIDE ============ -->
+<g transform="translate(720,160)" stroke="#15171a" stroke-width="3" stroke-linejoin="round">
+ <text x="180" y="0" font-size="24" font-weight="600" fill="#1d1d1f" text-anchor="middle" stroke="none">侧面 · 脖子前伸、歪头</text>
+ <!-- body side: wedge leaning forward -->
+ <path d="M110 270 h120 l40 184 h-200 z" fill="url(#gr)"/>
+ <rect x="120" y="300" width="70" height="90" rx="10" fill="url(#grL)"/>
+ <circle cx="155" cy="345" r="16" fill="#26282c"/><g fill="#57d6ff" stroke="none"><rect x="146" y="330" width="4" height="30"/><rect x="153" y="326" width="4" height="38"/><rect x="160" y="332" width="4" height="26"/></g>
+ <!-- backpack hatch -->
+ <rect x="72" y="310" width="34" height="110" rx="8" fill="url(#or)"/>
+ <!-- neck: angled two-segment -->
+ <circle cx="200" cy="268" r="14" fill="url(#or)"/>
+ <rect x="196" y="200" width="26" height="72" rx="6" fill="url(#gr)" transform="rotate(22 209 268)"/>
+ <circle cx="236" cy="200" r="13" fill="url(#or)"/>
+ <path d="M190 270 q-6 -50 40 -80" stroke="#e36d12" stroke-width="5" fill="none"/>
+ <!-- head side, tilted -->
+ <g transform="rotate(-12 280 140)">
+  <rect x="196" y="90" width="170" height="110" rx="55" fill="url(#grL)"/>
+  <rect x="330" y="104" width="44" height="82" rx="30" fill="url(#scr)"/>
+  <rect x="226" y="116" width="30" height="58" rx="12" fill="url(#or)"/>
+  <circle cx="241" cy="145" r="6" fill="#15171a"/>
+  <line x1="300" y1="92" x2="286" y2="50" stroke-width="4"/><circle cx="284" cy="46" r="8" fill="#57d6ff"/>
+ </g>
+ <!-- arm side reaching -->
+ <circle cx="180" cy="296" r="18" fill="url(#or)"/>
+ <rect x="180" y="286" width="90" height="26" rx="12" fill="url(#grL)" transform="rotate(20 180 296)"/>
+ <g transform="translate(262,322) rotate(20)"><rect x="0" y="-9" width="18" height="34" rx="6" fill="url(#or)"/><rect x="16" y="-8" width="22" height="8" rx="4" fill="url(#grL)"/><rect x="16" y="4" width="24" height="8" rx="4" fill="url(#grL)"/><rect x="16" y="16" width="22" height="8" rx="4" fill="url(#grL)"/></g>
+ <!-- tread side: trapezoid (raised front) -->
+ <path d="M40 470 L100 440 H290 L330 470 L300 552 H70 Z" fill="#26282c"/>
+ <circle cx="96" cy="512" r="30" fill="url(#grL)"/><circle cx="290" cy="512" r="30" fill="url(#grL)"/>
+ <circle cx="193" cy="520" r="20" fill="url(#or)"/>
+ <circle cx="96" cy="512" r="8" fill="#15171a"/><circle cx="290" cy="512" r="8" fill="#15171a"/>
+ <line x1="0" y1="552" x2="370" y2="552" stroke="#c7c7cc" stroke-width="2"/>
+</g>
+
+<!-- ============ SOFT palette + expressions ============ -->
+<g transform="translate(1240,160)" stroke="#4f5d58" stroke-width="3" stroke-linejoin="round">
+ <text x="190" y="0" font-size="24" font-weight="600" fill="#1d1d1f" text-anchor="middle" stroke="none">柔和配色 · 奶白配薄荷</text>
+ <line x1="268" y1="70" x2="290" y2="30" stroke-width="4"/><circle cx="292" cy="26" r="8" fill="#ff9e85"/>
+ <rect x="60" y="60" width="260" height="120" rx="60" fill="url(#cr)"/>
+ <rect x="78" y="76" width="224" height="88" rx="44" fill="url(#scr)"/>
+ <path d="M112 130 q28 -34 56 0" stroke="#ffab92" stroke-width="12" fill="none" stroke-linecap="round"/>
+ <path d="M212 130 q28 -34 56 0" stroke="#ffab92" stroke-width="12" fill="none" stroke-linecap="round"/>
+ <rect x="36" y="92" width="30" height="58" rx="12" fill="url(#mi)"/><rect x="314" y="92" width="30" height="58" rx="12" fill="url(#mi)"/>
+ <rect x="172" y="178" width="36" height="26" rx="6" fill="url(#cr)"/><circle cx="190" cy="214" r="14" fill="url(#mi)"/><rect x="176" y="224" width="28" height="40" rx="6" fill="url(#cr)"/>
+ <path d="M108 264 h164 l34 190 h-232 z" fill="url(#cr)"/>
+ <path d="M126 284 h128 l20 110 h-168 z" fill="url(#mi)"/>
+ <circle cx="190" cy="334" r="34" fill="url(#scr)"/><circle cx="190" cy="334" r="24" fill="none" stroke="#ffab92" stroke-width="5" stroke-dasharray="110 50"/>
+ <circle cx="98" cy="292" r="20" fill="url(#mi)"/><circle cx="282" cy="292" r="20" fill="url(#mi)"/>
+ <rect x="56" y="300" width="30" height="80" rx="12" fill="url(#cr)" transform="rotate(14 71 300)"/>
+ <rect x="298" y="296" width="30" height="80" rx="12" fill="url(#cr)" transform="rotate(-30 313 296)"/>
+ <rect x="54" y="450" width="96" height="100" rx="20" fill="#cfc8b9"/><rect x="230" y="450" width="96" height="100" rx="20" fill="#cfc8b9"/>
+ <rect x="150" y="458" width="80" height="44" rx="8" fill="url(#mi)"/>
+ <line x1="20" y1="552" x2="360" y2="552" stroke="#c7c7cc" stroke-width="2"/>
+</g>
+
+<!-- expressions strip -->
+<g transform="translate(60,760)">
+ <text x="0" y="0" font-size="24" font-weight="700" fill="#1d1d1f">一块屏 = 两只眼：表情示例</text>
+ <g transform="translate(0,20)">
+  <g><rect x="0" y="0" width="200" height="80" rx="40" fill="url(#scr)"/><circle cx="62" cy="40" r="18" fill="url(#glow)"/><circle cx="138" cy="40" r="18" fill="url(#glow)"/><text x="100" y="110" font-size="18" text-anchor="middle" fill="#6e6e73">平常</text></g>
+  <g transform="translate(230,0)"><rect x="0" y="0" width="200" height="80" rx="40" fill="url(#scr)"/><path d="M44 48 q18 -22 36 0 M120 48 q18 -22 36 0" stroke="#57d6ff" stroke-width="8" fill="none" stroke-linecap="round"/><text x="100" y="110" font-size="18" text-anchor="middle" fill="#6e6e73">开心</text></g>
+  <g transform="translate(460,0)"><rect x="0" y="0" width="200" height="80" rx="40" fill="url(#scr)"/><circle cx="62" cy="40" r="22" fill="url(#glow)"/><circle cx="138" cy="40" r="22" fill="url(#glow)"/><circle cx="66" cy="36" r="6" fill="#fff"/><circle cx="142" cy="36" r="6" fill="#fff"/><text x="100" y="110" font-size="18" text-anchor="middle" fill="#6e6e73">好奇（瞳孔放大）</text></g>
+  <g transform="translate(690,0)"><rect x="0" y="0" width="200" height="80" rx="40" fill="url(#scr)"/><rect x="42" y="38" width="40" height="8" rx="4" fill="#57d6ff"/><rect x="118" y="38" width="40" height="8" rx="4" fill="#57d6ff"/><text x="100" y="110" font-size="18" text-anchor="middle" fill="#6e6e73">困 / 待机</text></g>
+  <g transform="translate(920,0)"><rect x="0" y="0" width="200" height="80" rx="40" fill="url(#scr)"/><circle cx="62" cy="44" r="16" fill="url(#glow)"/><circle cx="138" cy="44" r="16" fill="url(#glow)"/><path d="M40 30 l40 -10 M160 30 l-40 -10" stroke="#57d6ff" stroke-width="6" stroke-linecap="round"/><text x="100" y="110" font-size="18" text-anchor="middle" fill="#6e6e73">委屈 / 没电</text></g>
+ </g>
+</g>
+<g font-size="20" fill="#3a3a3c" transform="translate(1280,780)">
+ <text x="0" y="0" font-weight="700" font-size="22" fill="#1d1d1f">这一版的设计要点</text>
+ <text x="0" y="36">· 头是一整块横向「护目镜」屏，不是两个望远镜筒</text>
+ <text x="0" y="68">· 机械眼睑 + 两侧「耳朵」可以动</text>
+ <text x="0" y="100">· 身体是上窄下宽的梯形，胸口圆环屏</text>
+ <text x="0" y="132">· 两节式脖子：能伸长、前探、歪头</text>
+ <text x="0" y="164">· 三指手，履带是前翘的梯形</text>
+ <text x="0" y="196">· 摄像头在两眼之间（鼻子位置）</text>
+</g>
+<text x="60" y="1120" font-size="18" fill="#8e8e93">Chitu · 2026-12-06 草图 v1 · ~/code/walle/docs/concept/bot-v1.png</text>
+</svg></body></html>
