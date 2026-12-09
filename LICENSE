@@ -1,0 +1,26 @@
+小布同学（xiaobu-robot）的许可
+
+这个仓库里的东西分两种许可：
+
+1. 代码：MIT 许可（全文见 LICENSES/MIT.txt）
+   - 所有程序源文件（.py、.css），包括 cad/ 下的建模和出图脚本、
+     tools/ 下的工具、docs/tools/ 和 docs/装配教程/ 下的排版脚本和样式。
+
+2. 其余全部：知识共享 署名-非商业性使用-相同方式共享 4.0 国际
+   （CC BY-NC-SA 4.0，全文见 LICENSES/CC-BY-NC-SA-4.0.txt，
+   https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans）
+   - 3D 模型和打印文件（models/ 下的 3MF、STEP、STL）、渲染图和示意图、
+     装配教程（PDF 和 Markdown 原文）、规划和说明文档。
+   - 可以打印、修改、分享；要署名“小布同学（xiaobu-robot）”并附上仓库地址；
+     不能用于商业用途（包括卖打印件、卖套件）；改过的版本要用同样的许可发布。
+
+Copyright (c) 2026 xiaobu-robot contributors
+
+---
+
+License summary (English)
+
+- Code (all .py and .css source files): MIT, see LICENSES/MIT.txt
+- Everything else (3D models and print files, renders, illustrations,
+  assembly manuals, documents): CC BY-NC-SA 4.0,
+  see LICENSES/CC-BY-NC-SA-4.0.txt
