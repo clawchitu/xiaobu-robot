@@ -200,7 +200,7 @@ def s00b():
     sc.label(5, "驱动轮 A 半、B 半\n（盘 6）", o["drive_A"])
     sc.label(6, "导向轮 A 半、B 半\n（盘 6）", o["idler_B"])
     sc.label(7, "试装驱动轮 3 个\n（盘 1，薄的）", o["sp2"])
-    sc.label(8, "链节\n盘 1 有 12 节\n盘 5 有 18 节", o["link5"])
+    sc.label(8, "链节\n盘 1v2 有 12 节（试档用）\n盘 5 有 22 节", o["link5"])
     return sc
 
 
@@ -398,11 +398,10 @@ def s08():
 def s09():
     sc = Scene("", view=(-72, 46), pad=(0.04, 0.04, 0.22, 0.22), tag="9  20 节连成一条，方向都一样")
     for i in range(20):
-        sc.add("link%d" % i, Pos(i * P, 0, 0) * link(0), "teal" if i < 4 else "blue", "new")
+        sc.add("link%d" % i, Pos(i * P, 0, 0) * link(0), "blue", "new")
     for i in range(1, 20):
         sc.add("pin%d" % i, steel_pin((i * P, 0, tp.pin_z)), "red", "ctx")
-    sc.note("盘 1 选中那一档的 4 节", (2 * P, -19, 0), dx=120, dy=130, size=36)
-    sc.note("盘 5 新打的 16 节", (12 * P, -19, 0), dy=150, size=36)
+    sc.note("盘 5 的 20 节（另 2 节备用）", (10 * P, -19, 0), dy=150, size=36)
     sc.note("导向齿都朝同一面；每节都是“3 个筒”那头朝同一个方向", (10 * P, 19, 10), dy=-150, size=36)
     return sc
 

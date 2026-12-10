@@ -61,7 +61,7 @@ def plates():
     # 盘 1：三档链节各 4 节，三个薄的试装驱动轮
     items = []
     for g, d in enumerate((2.1, 2.2, 2.3), 1):
-        tpg = T.TrackParams(hole_loose=d)
+        tpg = T.TrackParams(hole_loose=d, hole_tight=2.0)   # 第一轮的紧孔是 2.0
         lk = T.link(tpg, g)
         items += [("链节-销孔%.1f-%d点-%d" % (d, g, k + 1), lk) for k in range(4)]
     items += [("试装驱动轮-间隙%.1f" % c, T.test_sprocket(tp, c)) for c in (0.2, 0.3, 0.4)]
@@ -78,16 +78,13 @@ def plates():
     P["盘3-公差试片-哑光PLA深灰-0.4喷头"] = (coupon_set(), GRAY)
     P["盘4-履带试验架-PETG哑光黑-0.4喷头"] = ([("试验架", T.rig(tp, rp)), ("张紧滑块", T.slider(tp, rp)), ("轴承隔套", T.bearing_spacer(tp)),
                                       ("轴承隔套-备用", T.bearing_spacer(tp)), ("电钻代测轴套", T.drill_bushing())], BLACK)
-    # 盘 5：选定销孔档位后打 18 节（16 节加 2 节备用）。三档各出一个文件，打你选中的那个
-    for d in (2.1, 2.2, 2.3):
-        lk = T.link(T.TrackParams(hole_loose=d))
-        P["盘5-链节18节-销孔%.1f-PETG哑光黑-0.4喷头" % d] = ([("链节-销孔%.1f-%02d" % (d, k + 1), lk) for k in range(18)], BLACK)
-    # 盘 6：正式驱动轮（两半）和导向轮（两半）。齿窝间隙三档各出一个文件
-    for c in (0.2, 0.3, 0.4):
-        tpc = T.TrackParams(pocket_c=c)
-        P["盘6-驱动轮和导向轮-间隙%.1f-PETG哑光黑-0.4喷头" % c] = (
-            [("驱动轮-A半-靠电机", T.wheel_half(tpc, "drive", "A")), ("驱动轮-B半-外侧", T.wheel_half(tpc, "drive", "B")),
-             ("导向轮-A半", T.wheel_half(tpc, "idler", "A")), ("导向轮-B半", T.wheel_half(tpc, "idler", "B"))], BLACK)
+    # 盘 5、盘 6：12-10 按盘 1v2 和试装驱动轮的结果定稿（紧孔 2.15、松孔 2.30、齿窝 0.3，都是 TrackParams 的默认值），各一个文件
+    name = "链节-松%.2f紧%.2f" % (tp.hole_loose, tp.hole_tight)
+    lk = T.link(tp)
+    P["盘5-链节22节-松%.2f紧%.2f-PETG哑光黑-0.4喷头" % (tp.hole_loose, tp.hole_tight)] = ([("%s-%02d" % (name, k + 1), lk) for k in range(22)], BLACK)   # 盘 1v2 没有正好是这个组合的，20 节全用新的，加 2 节备用
+    P["盘6-驱动轮和导向轮-齿窝%.1f-PETG哑光黑-0.4喷头" % tp.pocket_c] = (
+        [("驱动轮-A半-靠电机", T.wheel_half(tp, "drive", "A")), ("驱动轮-B半-外侧", T.wheel_half(tp, "drive", "B")),
+         ("导向轮-A半", T.wheel_half(tp, "idler", "A")), ("导向轮-B半", T.wheel_half(tp, "idler", "B"))], BLACK)
     P.update(arm_plates())
     return P
 
