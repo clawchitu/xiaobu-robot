@@ -10,3 +10,12 @@ refs/
 *.docx
 
 .DS_Store
+
+# 只有 models/定稿/ 放打印文件；导出脚本写到下面这些地方的文件不进仓库
+models/stage1/*.3mf
+models/stage1/step/
+models/stage2/*.3mf
+models/stage2/step/
+models/v1-preview/*.step
+models/v1-preview/*.stl
+models/v1-preview/*.3mf

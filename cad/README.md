@@ -26,7 +26,7 @@ blender -b -P render.py -- /tmp/meshes/rest out.png hero
 
 +Y 是前，+X 是机器人自己的右手边，+Z 向上，地面是 Z=0，单位毫米。
 
-现在的代码生成的是 v1 预览（`models/v1-preview/`）。v0 预览的文件留在 `models/v0-preview/`，对应的代码在 git 历史里（commit ce4645f）。
+现在的代码生成的是 v1 预览（`models/v1-preview/`）。v0 预览的文件和代码都在 git 历史里（代码 commit ce4645f）。
 
 ## 这一版（v1 预览）简化了什么
 
