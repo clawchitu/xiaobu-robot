@@ -5,6 +5,7 @@
 安装接口（这一阶段定下来，以后车身、底盘照着留孔）：
 - 托板是 20 mm 网格的孔板，每个网格点一个 M3 过孔。
 - 每个座子的安装孔都落在 20 mm 网格上（孔距是 20 的整数倍），用 M3 × 10 从上面穿过座子，自攻拧进托板底下的小圆柱（不用螺母）。
+- 安装孔都在模块和开关的外面：装好别的东西以后，螺丝刀竖直下去还拧得到（2026-12-13 装配友好审查）。
 - 搬上车的时候，车上在同样的孔位留 M3 热熔铜螺母（柱高不少于 6，螺丝换 M3 × 6 或 M3 × 8），座子连同捆在上面的模块原样拧上去。
 """
 import math
@@ -17,10 +18,12 @@ from build123d import Axis, Box, Cylinder, Plane, Pos, RegularPolygon, Rot, Text
 GRID = 20.0                 # 网格孔距
 M3_HOLE = 3.4               # M3 过孔（阶段 1 公差试片选定后可改）
 M3_TAP = 2.8                # M3 自攻进 PETG 的底孔
-M3_HEAD_D, M3_HEAD_H = 6.2, 3.0   # M3 圆柱头（外径 5.5）留的沉孔
+M3_HEAD_D, M3_HEAD_H = 5.5, 3.0   # M3 圆柱头：外径 5.5、头高 3
+HEAD_CLEAR = 1.5            # 螺丝头周围、螺丝刀要的空：每边不少于 1.5
 M25_PILOT = 2.2             # M2.5 自攻 / 铜柱外螺纹拧进去的孔
 M25_NUT_AF = 5.3            # M2.5 螺母对边 5.0，留 0.3
-ZIP_W, ZIP_T = 3.4, 2.0     # 扎带孔：扎带宽 2.5、厚约 1
+ZIP_W, ZIP_T = 4.5, 3.0     # 扎带口：扎带宽 2.5、厚约 1，各加 2
+ZIP_GROOVE = 1.5            # 底面给扎带走的浅槽深
 
 
 def label(txt, size, depth, x, y, z):
@@ -52,7 +55,31 @@ class TrayParams:
     win: float = 15.0       # 网格之间的方窗（横梁宽 5）
     win_r: float = 5.0
     boss_d: float = 7.0     # 网格点底下的小圆柱，M3 自攻拧进去
-    boss_h: float = 6.0     # 连面板一起 6 mm：M3 × 10 穿过 2.5~3 的座子底板，拧进去约 6.5
+    boss_h: float = 6.0     # 连面板一起 6 mm：M3 × 10 穿过 2.5~4 的座子底板，拧进去 6
+    rib_port_w: float = 12.0   # 加强筋上的过线口：宽 12、高 6（两根 14AWG 并排约 7 × 3.5）
+    rib_port_h: float = 6.0
+    rib_port_pitch: float = 40.0
+
+
+def tray_rib_ports(tp: TrayParams = TrayParams()):
+    """加强筋上过线口的中心 x：方窗正中，每隔 40。"""
+    W = tp.nx * GRID
+    xs, x = [], GRID
+    while x < W - GRID / 2:
+        xs.append(x)
+        x += tp.rib_port_pitch
+    return xs
+
+
+def link_plate():
+    """连接片：两块托板并排时，跨在接缝上拧两颗 M3（两块托板边上的网格点正好相距 20，网格是连着的）。"""
+    s = rrect(30, 10, 3.0, 4.9)
+    for x in (-10, 10):
+        s -= hole(x, 0, M3_HOLE)
+    return s
+
+
+LINK_HOLES = ((-10, 0), (10, 0))
 
 
 def tray(tp: TrayParams = TrayParams()):
@@ -77,9 +104,13 @@ def tray(tp: TrayParams = TrayParams()):
     inner = Pos(W / 2, D / 2, -1) * rrect(W - 2 * tp.rim_t, D - 2 * tp.rim_t, tp.rim_h + 2, 6 - tp.rim_t)
     s += outer - inner
     # 两条加强筋（沿长边方向，从方窗正中穿过，不挡网格点和底下的螺母）
+    # 筋保持全高（用的时候是中间的腿，按面板时不塌）；每隔 40 开一个 12 × 6 的过线口，
+    # 开在方窗正中（x = 20、60、100……），不碰网格点的小圆柱
     for j in (3, 7):
         y = GRID * j
         s += Pos(W / 2, y, tp.rim_h / 2) * Box(W - 2 * tp.rim_t, 2.0, tp.rim_h)
+        for x in tray_rib_ports(tp):
+            s -= Pos(x, y, tp.rim_h - tp.rib_port_h / 2 + 0.5) * Box(tp.rib_port_w, 4.0, tp.rib_port_h + 1)
     # 边框四边各开两个走线口，线可以从托板底下走
     for x in (W * 0.3, W * 0.7):
         for y in (0, D):
@@ -93,18 +124,21 @@ def tray(tp: TrayParams = TrayParams()):
 # ---------------------------------------------------------------- 树莓派座
 @dataclass
 class PiParams:
-    w: float = 88.0         # 座子外形（X 沿树莓派长边），比树莓派宽 3 mm，比整机模型里的占位块还窄
+    w: float = 112.0        # 座子外形（X 沿树莓派长边）：两头各伸出一只耳朵放安装孔
     d: float = 60.0         # 和树莓派一样高（56 加 4），到车上不碰车身底和身体板
-    t: float = 3.0
-    holes: tuple = ((-30, -20), (-30, 20), (10, -20), (10, 20))   # 安装孔：40 × 40，在树莓派底下，要先拿下树莓派才拧得到
-    cbore: float = 1.8      # 安装孔的螺丝头沉下去 1.8，头顶只比底板高 1.2
+    t: float = 4.0          # 不沉孔，螺丝头下面是整 4 mm
+    # 安装孔 100 × 40，在树莓派板子外面（板边 ±42.5），不拆树莓派就拧得到。
+    # +X 那两颗在 USB、网口插头的正下方：插着线时要先拔线（不用拆件）。试过挪到四角 (±50, ±30) 躲开插头，
+    # 但座子就比 60 高，放进车身时下面两只耳朵穿过车身底 5.5，所以没用。
+    holes: tuple = ((-50, -20), (-50, 20), (50, -20), (50, 20))
+    nut_depth: float = 3.0  # 背面六角窝深 3：M2.5 螺母厚 2、内六角头高 2.5，都沉得进去，座子放得平
     pcb_w: float = 85.0     # 树莓派 5：85 × 56，孔距 58 × 49，孔离板边 3.5
     pcb_d: float = 56.0
     pi_hole_dx: float = 58.0
     pi_hole_dy: float = 49.0
     pi_hole_edge: float = 3.5
     post_d: float = 6.0     # 树莓派孔周围的禁区约 6.2
-    post_h: float = 5.0     # 板子底下留 5 mm：螺丝头顶到板子底面还有 3.8，背面焊点（约 1.5）碰不到
+    post_h: float = 4.0     # 板子底下留 4 mm：背面焊点（约 1.5）碰不到。底板加厚了 1，矮柱减 1，板子离座底还是 8
     shift_x: float = 0.0    # 树莓派在座子上居中
 
 
@@ -115,8 +149,9 @@ def pi_post_xy(pp: PiParams = PiParams()):
 
 def pi_seat(pp: PiParams = PiParams()):
     """树莓派座：平板加四根矮柱。树莓派（连同上面叠的 M.2 扩展板）用扩展板配的铜柱固定在矮柱上。
-    矮柱孔 2.8 是通孔，背面有六角槽：铜柱是“一头螺杆”的，螺杆穿过来背面拧 M2.5 螺母；
-    铜柱两头都是螺孔的，从背面穿 M2.5 × 10 螺丝，螺丝头沉在六角槽里。"""
+    矮柱孔 2.8 是通孔，背面有六角窝（深 3）：铜柱两头都是螺孔的，从背面穿 M2.5 × 10 螺丝，螺丝头沉在窝里；
+    铜柱是“一头螺杆”的，螺杆穿过来在窝里拧 M2.5 螺母（螺杆要够长，见 README）。
+    顺序：先在手上把树莓派和铜柱装到座子上，再把座子拧到托板或车上。四个安装孔在板子外面，以后挪座子不用拆树莓派。"""
     from build123d import Cone
     s = rrect(pp.w, pp.d, pp.t, 6)
     posts = pi_post_xy(pp)
@@ -125,14 +160,13 @@ def pi_seat(pp: PiParams = PiParams()):
         s += Pos(x, y, pp.t + 1.25) * Cone(4.5, pp.post_d / 2, 2.5)             # 柱脚加粗
     for x, y in posts:
         s -= hole(x, y, 2.8)
-        s -= Pos(x, y, -0.01) * extrude(RegularPolygon(M25_NUT_AF / 2, 6, major_radius=False), 2.0)
+        s -= Pos(x, y, -0.01) * extrude(RegularPolygon(M25_NUT_AF / 2, 6, major_radius=False), pp.nut_depth)
     # 通风窗：安装孔之间一个，两头各一个
     s -= Pos(-10, 0, -1) * rrect(28, 28, pp.t + 2, 4)
     s -= Pos(28, 0, -1) * rrect(16, 36, pp.t + 2, 4)
-    # 安装孔，螺丝头沉下去
+    # 安装孔：在板子外面的耳朵上，不沉孔
     for x, y in pp.holes:
         s -= hole(x, y, M3_HOLE)
-        s -= Pos(x, y, pp.t - pp.cbore + 5) * Cylinder(M3_HEAD_D / 2, 10)
     s -= label("PI5", 4, 0.5, -10, -24, pp.t)
     return s
 
@@ -150,9 +184,13 @@ class CradleParams:
     ties: tuple = ()        # 扎带的位置（沿长边）
 
 
-# 安装孔在两头的耳朵上，模块捆着也拧得到；两种座子孔距一样（60），换着用
-UBEC = CradleParams(inner_l=50.0, inner_w=30.0, lip_h=6.0, holes=((-30, 0), (30, 0)), tag="6V", ties=(-16.0, 0.0, 16.0))
-BUCK = CradleParams(inner_l=44.0, inner_w=26.0, lip_h=4.0, holes=((-30, 0), (30, 0)), tag="5V", ties=(-14.0, 0.0, 14.0))
+# 安装孔在两头的耳朵上，模块捆着也拧得到；两种座子孔位一样，换着用。
+# 孔放对角 (−30, −10)、(30, 10)：两头的出线口在正中，线不压螺丝头，每一头都有一侧是空的。
+# 内腔 = 商品页最大尺寸每边加 1（实物到了按“实测 + 2”再核）。
+MODULE_MAX = {"ubec": (50.0, 30.0, 16.0), "buck": (44.0, 26.0, 15.0)}      # 商品页上最大的长、宽、厚
+CRADLE_HOLES = ((-30, -10), (30, 10))
+UBEC = CradleParams(inner_l=52.0, inner_w=32.0, lip_h=6.0, holes=CRADLE_HOLES, tag="6V", ties=(-16.0, 0.0, 16.0))
+BUCK = CradleParams(inner_l=46.0, inner_w=28.0, lip_h=4.0, holes=CRADLE_HOLES, tag="5V", ties=(-14.0, 0.0, 14.0))
 
 
 def cradle(cp: CradleParams):
@@ -161,8 +199,9 @@ def cradle(cp: CradleParams):
     模块尺寸各家不一样，按商品页常见的最大尺寸留了地方。"""
     L, Wd = cp.inner_l + 2 * cp.wall, cp.inner_w + 2 * cp.wall
     s = rrect(L, Wd, cp.base_t, 3)
-    ear = max(abs(x) for x, _ in cp.holes) + 5.5
-    s += rrect(2 * ear, 11, cp.base_t, 5.5)                        # 两头的耳朵
+    for hx, hy in cp.holes:                                      # 耳朵：从底板里伸出来的一条，头上是圆的
+        s += Pos(hx / 2, hy, cp.base_t / 2) * Box(abs(hx), 11, cp.base_t)
+        s += Pos(hx, hy, cp.base_t / 2) * Cylinder(5.5, cp.base_t)
     # 围边
     rim = rrect(L, Wd, cp.base_t + cp.lip_h, 3) - Pos(0, 0, cp.base_t) * rrect(cp.inner_l, cp.inner_w, cp.lip_h + 1, 1)
     gap = cp.inner_w * 0.6
@@ -172,10 +211,13 @@ def cradle(cp: CradleParams):
     # 扎带：围边上开口（连底板一起），底面一道浅槽连起来，扎带绕到底下不会把座子垫起来
     for x in cp.ties:
         for sy in (-1, 1):
-            s -= Pos(x, sy * (cp.inner_w / 2 + cp.wall / 2 - 0.3), 0) * Box(ZIP_W, cp.wall + 0.6, 40)
-        s -= Pos(x, 0, 0) * Box(ZIP_W + 0.4, Wd + 2, 2 * 1.2)                   # 底面的槽深 1.2
+            # 口从内腔里 1 mm 开到围边外面：扎带厚 1，口深 ZIP_T
+            s -= Pos(x, sy * (cp.inner_w / 2 - 1.0 + (ZIP_T + 1.0) / 2), 0) * Box(ZIP_W, ZIP_T + 1.0, 40)
+        s -= Pos(x, 0, 0) * Box(ZIP_W + 0.4, Wd + 2, 2 * ZIP_GROOVE)            # 底面的槽
     for x, y in cp.holes:
         s -= hole(x, y, M3_HOLE)
+        # 螺丝头周围清空（头 5.5 每边加 1.5）：围边不挡螺丝头和螺丝刀
+        s -= Pos(x, y, cp.base_t + 20) * Cylinder(M3_HEAD_D / 2 + HEAD_CLEAR, 40)
     if cp.tag:                                                   # 字刻在一侧围边的顶上
         s -= label(cp.tag, 1.8, 0.4, -cp.inner_l / 4 - 3, -(cp.inner_w / 2 + cp.wall / 2), cp.base_t + cp.lip_h)
     return s
@@ -185,7 +227,7 @@ def cradle(cp: CradleParams):
 @dataclass
 class PanelParams:
     w: float = 92.0
-    base_d: float = 40.0
+    base_d: float = 60.0        # 底板往前伸 60：安装孔离竖板正面 26 和 46
     base_t: float = 3.5
     up_h: float = 56.0
     up_t: float = 4.0
@@ -195,19 +237,20 @@ class PanelParams:
     rocker_h: float = 22.2
     rocker_x: float = 20.0
     z_c: float = 34.0           # 两个开孔中心离底面的高度
-    holes: tuple = ((-30, -10), (30, -10), (-30, 10), (30, 10))
+    holes: tuple = ((-40, -20), (40, -20), (-40, 0), (40, 0))   # 80 × 20。x = ±40 在急停蘑菇头（−35 到 −5）和开关的外侧
     rocker_wall: float = 2.0    # 船型开关的卡扣一般只能卡 2 mm 左右的板：开孔周围从背面挖薄到 2
 
 
 def switch_panel(pp: PanelParams = PanelParams()):
     """总闸和总开关的桌面面板：L 形，底板拧在托板上，竖板上开急停的圆孔和船型开关的方孔。
-    急停要经得起一巴掌：竖板 4 mm 厚，三块三角筋。先把面板拧到托板上，再装急停和开关（底板的螺丝在急停下面）。"""
+    急停要经得起一巴掌：竖板 4 mm 厚，三块三角筋。蘑菇头和开关的脸朝前（−Y，底板这一边），屁股朝后（+Y）伸出竖板。
+    四个安装孔离竖板正面 26 和 46，又在蘑菇头的外侧：装着急停和开关，螺丝刀竖直下去也拧得到。"""
     s = Pos(0, 0, 0) * rrect(pp.w, pp.base_d, pp.base_t, 4)
     yb = pp.base_d / 2 - pp.up_t / 2                              # 竖板在后沿
     s += Pos(0, yb, pp.up_h / 2) * Box(pp.w, pp.up_t, pp.up_h)
     # 三角筋：在竖板前面，避开两个开孔
     for x in (-pp.w / 2 + 1.5, -4.0, pp.w / 2 - 1.5):          # 中间那块在急停和开关之间
-        rib = extrude(Plane.YZ * _tri(22.0, 30.0), 3.0)          # YZ 平面里的三角形，往 +X 拉 3
+        rib = extrude(Plane.YZ * _tri(20.0, 30.0), 3.0)          # YZ 平面里的三角形，往 +X 拉 3；伸出 20，不到安装孔的螺丝头
         s += Pos(x - 1.5, yb - pp.up_t / 2, pp.base_t) * rib
     s -= Pos(pp.estop_x, yb, pp.z_c) * Rot(90, 0, 0) * Cylinder(pp.estop_d / 2, 20)
     s -= Pos(pp.rocker_x, yb, pp.z_c) * Box(pp.rocker_w, 20, pp.rocker_h)
@@ -235,8 +278,8 @@ def module_box(kind):
         usb = Pos(pp.shift_x + pp.pcb_w / 2 + 2 + 15, 0, z0 + 10) * Box(30, 50, 18)   # USB 和网口那头插线要的地方
         return stack + usb
     cp = UBEC if kind == "ubec" else BUCK
-    h = 16.0 if kind == "ubec" else 15.0
-    return Pos(0, 0, cp.base_t + h / 2) * Box(cp.inner_l - 1, cp.inner_w - 1, h)
+    l, w, h = MODULE_MAX[kind]
+    return Pos(0, 0, cp.base_t + h / 2) * Box(l, w, h)
 
 
 def robot_poses():
