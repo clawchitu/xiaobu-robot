@@ -4,7 +4,7 @@
 """
 import math
 
-from build123d import Box, Pos, Rot
+from build123d import Box, Cylinder, Pos, Rot
 
 import arm as A
 import arm_parts as AP
@@ -41,9 +41,9 @@ def cable(points, color="black", r=1.3):
 #  总览
 # =====================================================================================
 ALL_A = "bracket shoulder_module shoulder_cap servo_sh mod_screws adapter"
-ALL_U = "upper_arm pod elbow_cap sh_m3x30 servo_el"
+ALL_U = "upper_arm pod elbow_cap sh_m3x30 sh_washers servo_el"
 ALL_F = "forearm servo_wr wr_screws horn_wr"
-ALL_H = ("palm palm_plate wrist_cap link_a_r link_a_l link_b_r link_b_l jaw_r jaw_l pad_r pad_l servo_gr horn_gr la_screw pin_al "
+ALL_H = ("palm palm_plate wrist_cap link_a_r link_a_l link_b_r link_b_l jaw_r jaw_l pad_r pad_l servo_gr horn_gr la_screws pin_al "
          "pins_b_top pins_jaw_r pins_jaw_l wr_m2x6")
 ALL = " ".join((ALL_A, ALL_U, ALL_F, ALL_H))
 
@@ -92,7 +92,7 @@ def s00b():
     o = _layout(sc, [(n, pr[n], PRINT_COL[n]) for n in order], gap=12.0, row_w=265.0, row_gap=14.0)
     plate = {"桌面支架": 11, "肩模块": 7, "大臂": 7, "肘舵机舱": 7, "小臂": 7, "手掌": 8, "夹板-右": 8, "夹板-左": 8, "肩盖": 9, "肘盖": 9, "手腕盖": 9,
              "内连杆-右-装舵盘": 10, "内连杆-左": 10, "外连杆框-右": 10, "外连杆框-左": 10, "手掌底板": 10}
-    short = {"内连杆-右-装舵盘": "内连杆-右（有沉槽）"}
+    short = {"内连杆-右-装舵盘": "内连杆-右（底面有槽）"}
     for i, n in enumerate(order):
         sc.label(i + 1, "%s  盘 %d" % (short.get(n, n), plate[n]), o[n])
     return sc
@@ -105,14 +105,15 @@ def s00c():
     big = Rot(0, 0, 0) * A.part("sts_body")
     small = A.part("sc09_body")
     items = [("sts1", big, "dark"), ("sts2", big, "dark"), ("hornA", A.part("sts_horn"), "brass"), ("hornB", A.part("sts_horn"), "brass"),
-             ("sc1", small, "dark"), ("sc2", small, "dark"), ("hw1", A.sc09_horn(), "white"), ("hw2", A.sc09_horn(), "white"),
+             ("sc1", small, "dark"), ("sc2", small, "dark"), ("hw1", A.sc09_horn(), "white"), ("hw2", A.sc09_horn_long(), "white"),
              ("adapter", Rot(0, 90, 0) * AP.adapter_board(), "green")]
     items += [("m3x30_%d" % i, lay(HW.cap_screw(3, 30)), "orange") for i in range(4)]
+    items += [("wsh_%d" % i, Cylinder(4.5, 0.8) - Cylinder(2.15, 2), "steel") for i in range(8)]
     items += [("m3x20_%d" % i, lay(HW.cap_screw(3, 20)), "green") for i in range(4)]
     items += [("m3x8_%d" % i, lay(HW.cap_screw(3, 8)), "purple") for i in range(8)]
     items += [("ins_%d" % i, Rot(180, 0, 0) * HW.insert(), "brass") for i in range(8)]
     items += [("st_%d" % i, lay(HW.pan_screw(2, 8)), "teal") for i in range(7)]
-    items += [("m2x6_%d" % i, lay(HW.cap_screw(2, 6)), "pink") for i in range(2)]
+    items += [("m2x6_%d" % i, lay(HW.pan_screw(1.8, 7.5)), "pink") for i in range(3)]
     items += [("m25_%d" % i, lay(HW.cap_screw(2.5, 6)), "yellow") for i in range(4)]
     items += [("pin_%d" % i, Rot(90, 0, 0) * HW.pin(2, 12), "blue") for i in range(11)]
     items += [("pad_%d" % i, Box(32, 18, 1), "white") for i in range(2)]
@@ -120,14 +121,14 @@ def s00c():
     sc.label(1, "大舵机 STS3215 ×2\n（肩、肘）", o["sts1"])
     sc.label(2, "金属主舵盘 ×2\n（舵机自带）", o["hornB"])
     sc.label(3, "小舵机 SC09 ×2\n（手腕、夹爪）", o["sc1"])
-    sc.label(4, "单臂塑料舵盘 ×2\n（舵机自带）", o["hw2"])
+    sc.label(4, "单臂塑料舵盘 ×2\n（舵机自带，用短的）", o["hw2"])
     sc.label(5, "舵机驱动板\n（转接板）", o["adapter"])
-    sc.label(6, "M3×30 ×4", o["m3x30_0"])
+    sc.label(6, "M3×30 ×4\nM4 垫片 ×8", o["m3x30_0"])
     sc.label(7, "M3×20 ×4", o["m3x20_3"])
     sc.label(8, "M3×8 ×8", o["m3x8_0"])
     sc.label(9, "M3 热熔铜螺母 ×8", o["ins_7"])
     sc.label(10, "M2×8 自攻 ×7", o["st_0"])
-    sc.label(11, "M2×6 ×2\nM2.5×6 ×4", o["m25_3"])
+    sc.label(11, "舵盘袋原装自攻 ×3（7.5）\nM2.5×6 ×4", o["m25_3"])
     sc.label(12, "Φ2×12 钢销 ×11", o["pin_2"])
     sc.label(13, "硅胶垫 32×18 ×2", o["pad_1"])
     return sc
@@ -345,8 +346,17 @@ def s09():
     sc.label(1, "手腕舵机（回中）\n输出轴朝上、靠手这头", o["servo_wr"])
     sc.label(2, "M2×8 自攻 ×2\n拧两个耳朵", o["wr_screws"][0])
     sc.label(3, "小臂远端的槽", (L.uf + 8.3, 0, zc))
-    sc.label(4, "线从槽底的口\n穿出去", (L.uf, L.y_wsb - 4, zc + 10))
+    sc.label(4, "插头先穿过槽底的方口\n线放进墙角的线槽（下一页）", (L.uf - 1, L.y_wsb, zc + sc9.length / 2 - L.wire_hole_l / 2))
     sc.label(5, "这头接肘", (L.uf + 8.3, 0, -2))
+    return sc
+
+
+@scene("手臂-09b-手腕舵机的线怎么走")
+def s09b():
+    """切掉小臂朝外那堵墙看：线从舵机靠手那头的底角出来 → 端壁底下的窝 → 墙角的线槽 → 槽底方口。图和改动对比图是同一张。"""
+    import change_steps as CH
+    sc = CH.c02()
+    sc.tag = "9（续）  切开看：手腕舵机的线怎么走"
     return sc
 
 
@@ -384,21 +394,30 @@ def s11():
     sc.label(1, "手掌\n（从下往上看）", (-L.palm_hw, L.palm_rear + 2, 0))
     sc.label(2, "夹爪舵机（回中）\n输出轴朝上", o["servo_gr"])
     sc.label(3, "M2×8 自攻 ×2", o["gr_screws"][0])
-    sc.label(4, "线从后壁底下\n的缺口出来", (7, L.palm_rear, L.y_gsb + 1.5))
+    sc.label(4, "线从后壁靠外这个\n缺口出来（下一页）", (gx + sc9.length / 2 + 2.0, L.palm_rear, L.y_gsb + 1.5))
     return sc
 
 
-@scene("手臂-12-夹爪舵盘剪短装上")
+@scene("手臂-11b-夹爪舵机的线怎么走")
+def s11b():
+    """手掌底朝上从后面看：线从舵机靠外那头的底角出来，在耳朵底下的空腔里往后，搭在后壁线口的台阶上出去。"""
+    import change_steps as CH
+    sc = CH.c05()
+    sc.tag = "11（续）  夹爪舵机的线怎么走（手掌底朝上）"
+    return sc
+
+
+@scene("手臂-12-夹爪舵盘装上拧中心螺丝")
 def s12():
-    sc = Scene("", view=HV, pad=(0.26, 0.26, 0.10, 0.06), tag="12  单臂舵盘剪短到 9 mm，臂朝前、往外偏 20 度左右")
+    sc = Scene("", view=HV, pad=(0.26, 0.26, 0.10, 0.06), tag="12  短单臂舵盘不剪，臂朝前、往外偏 20 度左右压到底，拧中心螺丝")
     H = AP.local("H")
     add(sc, H, "palm servo_gr")
-    o = add(sc, H, "horn_gr horn_gr_screw", new="horn_gr horn_gr_screw", offsets=dict(horn_gr=(0, 0, 20), horn_gr_screw=(0, 0, 34)))
+    o = add(sc, H, "horn_gr horn_gr_screw", new="horn_gr horn_gr_screw", offsets=dict(horn_gr=(0, 0, 20), horn_gr_screw=(0, 0, 36)))
     sc.arrow((L.a_x - 10, HS, L.y_deck + 30), (L.a_x - 10, HS, L.y_deck + 6), width=11)
-    sc.label(1, "单臂舵盘\n剪短：轴心往外留 9 mm", o["horn_gr"])
-    sc.label(2, "舵盘中心螺丝", o["horn_gr_screw"])
-    sc.label(3, "手掌顶板上的口\n舵盘臂朝前、偏向外侧", (L.a_x + 2, HS + 6, L.y_deck))
-    sc.label(4, "护板", (-10, HS, L.y_guard1))
+    sc.label(1, "单臂舵盘（不剪）\n臂朝前、偏向外侧", o["horn_gr"])
+    sc.label(2, "舵盘中心螺丝（原装）\n头沉在舵盘顶的凹窝里", o["horn_gr_screw"])
+    sc.label(3, "顶板上的口\n整条舵盘臂都能摆", (L.a_x + 8, HS + 14, L.y_deck))
+    sc.label(4, "护板在这里切开了\n连杆从上面放", (L.a_x + 2, HS + 9, L.y_guard1))
     sc.label(5, "手腕叉上片\n（以后盖在手腕舵盘上）", (-12, -4, L.y_arm1))
     return sc
 
@@ -409,23 +428,24 @@ def _hand(sc, names, new="", offsets=None, ghost="", grip=30.0):
 
 @scene("手臂-13-装右内连杆")
 def s13():
-    sc = Scene("", view=HV, pad=(0.26, 0.26, 0.10, 0.06), tag="13  右内连杆（有沉槽）从前面插进去，1 颗 M2×6")
+    sc = Scene("", view=HV, pad=(0.26, 0.26, 0.10, 0.06), tag="13  右内连杆从上面放下，扣住舵盘臂，2 颗原装自攻带垫圈拧进孔 2、孔 4")
     _hand(sc, "palm servo_gr horn_gr horn_gr_screw")
-    o = _hand(sc, "link_a_r la_screw", "link_a_r la_screw", dict(link_a_r=(8, 34, 0), la_screw=(0, 0, 30)))
+    o = _hand(sc, "link_a_r la_screws", "link_a_r la_screws", dict(link_a_r=(0, 0, 26), la_screws=(0, 0, 36)))
     a = A.grip_angle(30) * A.D2R
-    sx, sy = L.a_x + 6.5 * math.sin(a), HS + 6.5 * math.cos(a)
-    sc.arrow((L.a_x + 8 + 6, HS + 34 + 2, L.y_link1 + 8), (L.a_x + 4, HS + 12, L.y_link1 + 8), width=12, label="1")
-    sc.arrow((sx - 7, sy, L.y_link1 + 30), (sx - 7, sy, L.y_guard1 + 2), width=9, label="2")
-    sc.label(1, "内连杆-右\n沉槽朝上，带齿的头朝里", o["link_a_r"])
-    sc.label(2, "M2×6 ×1\n穿过长缝拧进舵盘臂", o["la_screw"])
-    sc.label(3, "插到顶板和\n护板之间", (L.a_x + 10, HS + 3.5, L.y_guard0 - 2))
+    r = A.LINK_HOLE_R[1]
+    sx, sy = L.a_x + r * math.sin(a), HS + r * math.cos(a)
+    sc.arrow((L.a_x + 14, HS + 6, L.y_link1 + 30), (L.a_x + 14, HS + 6, L.y_link1 + 4), width=12, label="1")
+    sc.arrow((sx + 7, sy, L.y_link1 + 44), (sx + 7, sy, L.y_link1 + 29), width=9, label="2")
+    sc.label(1, "内连杆-右\n平面朝上，底下的槽扣住舵盘臂\n带齿的头朝里", o["link_a_r"])
+    sc.label(2, "原装自攻 + 垫圈 ×2\n圆孔对孔 2，腰形孔对孔 4", o["la_screws"][1])
+    sc.label(3, "中心的孔\n起子从这里拧中心螺丝", (L.a_x, HS, L.y_link1 + 26))
     return sc
 
 
 @scene("手臂-14-装左内连杆")
 def s14():
     sc = Scene("", view=HV, pad=(0.26, 0.26, 0.10, 0.06), tag="14  左内连杆插进去，齿咬上，1 根销从上面压下去")
-    _hand(sc, "palm servo_gr horn_gr link_a_r la_screw")
+    _hand(sc, "palm servo_gr horn_gr link_a_r la_screws")
     o = _hand(sc, "link_a_l pin_al", "link_a_l pin_al", dict(link_a_l=(-8, 34, 0), pin_al=(0, 0, 26)))
     sc.arrow((-L.a_x - 8 - 6, HS + 34 + 2, L.y_link1 + 8), (-L.a_x - 4, HS + 12, L.y_link1 + 8), width=12, label="1")
     sc.arrow((-L.a_x - 7, HS, L.y_guard1 + 28), (-L.a_x - 7, HS, L.y_guard1 + 4), width=9, label="2")
@@ -439,7 +459,7 @@ def s14():
 @scene("手臂-15-装两个外连杆框")
 def s15():
     sc = Scene("", view=(78, 40), pad=(0.26, 0.26, 0.10, 0.06), tag="15  两个外连杆框从前面套上，上面各压 1 根销")
-    _hand(sc, "palm servo_gr horn_gr link_a_r la_screw link_a_l pin_al")
+    _hand(sc, "palm servo_gr horn_gr link_a_r la_screws link_a_l pin_al")
     o = _hand(sc, "link_b_r link_b_l pins_b_top", "link_b_r link_b_l pins_b_top",
               dict(link_b_r=(14, 34, 0), link_b_l=(-14, 34, 0), pins_b_top=(0, 0, 26)))
     bx_, bh = L.a_x + L.ab[0], HS + L.ab[1]
@@ -456,7 +476,7 @@ def s15():
 @scene("手臂-16-装两块夹板")
 def s16():
     sc = Scene("", view=(64, 30), pad=(0.26, 0.26, 0.08, 0.06), tag="16  夹板：根部插到外连杆框中间，每块 3 根销")
-    _hand(sc, "palm servo_gr horn_gr link_a_r la_screw link_a_l pin_al link_b_r link_b_l pins_b_top")
+    _hand(sc, "palm servo_gr horn_gr link_a_r la_screws link_a_l pin_al link_b_r link_b_l pins_b_top")
     H = AP.local("H")
     offs = dict(jaw_r=(0, 30, 0), jaw_l=(0, 30, 0), pad_r=(0, 30, 0), pad_l=(0, 30, 0))
     o = _hand(sc, "jaw_r jaw_l pad_r pad_l", "jaw_r jaw_l", offs)
@@ -477,7 +497,7 @@ def s16():
     return sc
 
 
-HAND_BUILT = ("palm servo_gr horn_gr link_a_r la_screw link_a_l pin_al link_b_r link_b_l pins_b_top jaw_r jaw_l pad_r pad_l "
+HAND_BUILT = ("palm servo_gr horn_gr link_a_r la_screws link_a_l pin_al link_b_r link_b_l pins_b_top jaw_r jaw_l pad_r pad_l "
               "pins_jaw_r pins_jaw_l")
 
 
@@ -505,14 +525,14 @@ WRIST = (L.uf, 0, EZ + WZ)                       # 手腕轴上的一点（手�
 
 @scene("手臂-18-手套到小臂上")
 def s18():
-    sc = Scene("", view=(140, 34), up=Y, pad=(0.26, 0.26, 0.09, 0.06), tag="18  手从前面套到小臂上，上片盖住手腕舵盘")
+    sc = Scene("", view=(140, 34), up=Y, pad=(0.26, 0.26, 0.09, 0.06), tag="18  手沿手腕轴从上面落下，上片盖住手腕舵盘")
     P = _hand_on_arm()
     add(sc, P, FA)
     names = HAND_BUILT.split()
-    add(sc, P, names, new=["palm"], offsets={n: (0, 0, -42) for n in names})
-    sc.arrow((WRIST[0] - 16, 30, WRIST[2] - 40), (WRIST[0] - 16, 30, WRIST[2] - 8), width=13, px=(190, 70))
-    sc.label(1, "装好的手\n（还没装底板）", (WRIST[0] + L.hand_off + 19, 5, WRIST[2] - 42 - 30))
-    sc.label(2, "手腕叉上片的长缝\n对着舵盘臂", (WRIST[0] + 6, L.y_arm1, WRIST[2] - 42))
+    add(sc, P, names, new=["palm"], offsets={n: (0, 36, 0) for n in names})
+    sc.arrow((WRIST[0] - 16, L.y_arm1 + 50, WRIST[2] - 20), (WRIST[0] - 16, L.y_arm1 + 18, WRIST[2] - 20), width=13)
+    sc.label(1, "装好的手\n（还没装底板）", (WRIST[0] + L.hand_off + 19, 5 + 36, WRIST[2] - 30))
+    sc.label(2, "手腕叉上片的长缝\n对着舵盘臂", (WRIST[0] + 6, L.y_arm1 + 36, WRIST[2]))
     sc.label(3, "手腕舵盘\n臂朝外", (WRIST[0] + 8, L.y_wst + 3, WRIST[2]))
     sc.label(4, "小臂", (L.uf + 8, 0, EZ - 20))
     return sc
@@ -537,7 +557,7 @@ def s19():
 
 @scene("手臂-20-拧手腕舵盘螺丝盖手腕盖")
 def s20():
-    sc = Scene("", view=(140, 42), up=Y, pad=(0.26, 0.26, 0.10, 0.06), tag="20  1 颗 M2×6 穿过长缝拧进手腕舵盘，按上手腕盖")
+    sc = Scene("", view=(140, 42), up=Y, pad=(0.26, 0.26, 0.10, 0.06), tag="20  1 颗原装自攻带垫圈穿过长缝拧进手腕舵盘，按上手腕盖")
     P = _hand_on_arm()
     add(sc, P, FA)
     add(sc, P, HAND_BUILT + " palm_plate")
@@ -546,7 +566,7 @@ def s20():
     sc.arrow((c[0] + 1, c[1] + 22, c[2] - 9), (c[0] + 1, c[1] + 5, c[2] - 9), width=9, label="1")
     k = o["wrist_cap"].center(final=True)
     sc.arrow((k[0] - 10, k[1] + 34, k[2]), (k[0] - 10, k[1] + 6, k[2]), width=11, label="2")
-    sc.label(1, "M2×6 ×1", o["wr_m2x6"])
+    sc.label(1, "原装自攻 + 垫圈 ×1\n拧进舵盘臂的孔 2", o["wr_m2x6"])
     sc.label(2, "手腕盖（橙色）", o["wrist_cap"])
     sc.label(3, "上片的长缝", (c[0] - 1, L.y_arm1, c[2] + 1))
     return sc
@@ -584,52 +604,15 @@ def s22():
     return sc
 
 
-SH_BACK = -L.panel_web - sts.t_back         # 肩舵机背面的 X
-SH_PORT_Z = -sts.conn_x
+ARM_NAMES = " ".join(("upper_arm pod elbow_cap servo_el", "forearm servo_wr horn_wr", ALL_H))
 
 
-@scene("手臂-23-肩舵机背面插线")
+@scene("手臂-23-按上肩盖")
 def s23():
-    sc = Scene("", view=(-140, 22), pad=(0.26, 0.26, 0.10, 0.06), tag="23  肩舵机背面：先插去转接板的线，另一个口留着")
-    P = AP.local("A")
-    add(sc, P, "shoulder_module servo_sh")
-    y = -4.5
-    plug = Pos(SH_BACK - PLUG_T / 2, y, SH_PORT_Z) * Box(PLUG_T, 7.5, 5)
-    w = sc.add("wire", plug + cable([(SH_BACK - PLUG_T, y, SH_PORT_Z), (SH_BACK - 16, y, SH_PORT_Z), (SH_BACK - 24, y, SH_PORT_Z - 14), (SH_BACK - 26, y, SH_PORT_Z - 40)]),
-               "black", "new", (-14, 0, 0))
-    sc.arrow((SH_BACK - 18, y - 12, SH_PORT_Z), (SH_BACK - 4, y - 12, SH_PORT_Z), width=11)
-    sc.label(1, "去转接板的线", (SH_BACK - 14 - 25, y, SH_PORT_Z - 30))
-    sc.label(2, "这个口先空着\n第 26 步插去肘的线", (SH_BACK, 4.5, SH_PORT_Z))
-    sc.mark("ring", (SH_BACK, 4.5, SH_PORT_Z), r=30)
-    sc.label(3, "肩舵机背面", (SH_BACK, 0, -5))
-    return sc
-
-
-@scene("手臂-24-肩模块装到支架")
-def s24():
-    sc = Scene("", view=(50, 16), pad=(0.26, 0.26, 0.07, 0.05), tag="24  肩模块的槽穿过立板开口，4 颗 M3×8 从正面拧")
+    sc = Scene("", view=(50, 16), pad=(0.26, 0.26, 0.07, 0.05), tag="23  肩盖的两个销对准面板上的两个小孔按进去")
     P = AP.local("A")
     U = AP.local("U")
-    add(sc, P, "bracket br_inserts")
-    off = (48, 0, 0)
-    o = add(sc, P, "shoulder_module servo_sh sh_pa2", new="shoulder_module", offsets=dict(shoulder_module=off, servo_sh=off, sh_pa2=off))
-    add(sc, U, "horn_sh horn_sh_screw", offsets=dict(horn_sh=off, horn_sh_screw=off))
-    s = add(sc, P, "mod_screws", new="mod_screws", offsets=dict(mod_screws=(82, 0, 0)))
-    sc.arrow((40, 30, A.SH_ZC), (-2, 30, A.SH_ZC), width=13, label="1")
-    sc.arrow((78, L.mount_dy, A.SH_ZC + L.mount_dz + 7), (54, L.mount_dy, A.SH_ZC + L.mount_dz + 7), width=10, label="2")
-    sc.label(1, "肩模块\n（带着肩舵机）", (48, -20, -34))
-    sc.label(2, "M3×8 ×4\n拧进立板上的铜螺母", s["mod_screws"][2])
-    sc.label(3, "桌面支架", (-5, 24, -80))
-    sc.label(4, "立板的开口", (-5, -8, -30))
-    return sc
-
-
-@scene("手臂-25-按上肩盖")
-def s25():
-    sc = Scene("", view=(50, 16), pad=(0.26, 0.26, 0.07, 0.05), tag="25  肩盖的两个销对准面板上的两个小孔按进去")
-    P = AP.local("A")
-    U = AP.local("U")
-    add(sc, P, "bracket shoulder_module servo_sh sh_pa2 mod_screws")
+    add(sc, P, "shoulder_module servo_sh sh_pa2")
     add(sc, U, "horn_sh horn_sh_screw")
     o = add(sc, P, "shoulder_cap", new="shoulder_cap", offsets=dict(shoulder_cap=(30, 0, 0)))
     sc.arrow((30, 0, 30), (9, 0, 30), width=12)
@@ -639,23 +622,63 @@ def s25():
     return sc
 
 
-ARM_NAMES = " ".join(("upper_arm pod elbow_cap servo_el", "forearm servo_wr horn_wr", ALL_H))
-
-
-@scene("手臂-26-整只手臂装到肩上")
-def s26():
-    sc = Scene("", view=(62, 20), pad=(0.24, 0.24, 0.07, 0.05), tag="26  整只手臂装上去：大臂朝正前方放平，4 颗 M3×30")
+@scene("手臂-24-整只手臂装到肩模块上")
+def s24():
+    sc = Scene("", view=(62, 20), pad=(0.24, 0.24, 0.07, 0.05), tag="24  在桌上把手臂装到肩模块上：大臂朝正前方，4 颗 M3×30 各垫 2 片垫片")
     P = AP.assemble(LEVEL)
-    add(sc, P, "bracket shoulder_module shoulder_cap servo_sh mod_screws horn_sh")
+    add(sc, P, "shoulder_module shoulder_cap servo_sh horn_sh")
     names = ARM_NAMES.split()
     off = (44, 0, 0)
     add(sc, P, names, new=["upper_arm"], offsets={n: off for n in names})
-    s = add(sc, P, "sh_m3x30", new="sh_m3x30", offsets=dict(sh_m3x30=(92, 0, 0)))
+    s = add(sc, P, "sh_m3x30 sh_washers", new="sh_m3x30 sh_washers", offsets=dict(sh_m3x30=(92, 0, 0), sh_washers=(66, 0, 0)))
     sc.arrow((40, 0, 30), (4, 0, 30), width=13, label="1")
     sc.arrow((U1 + 92 + 4, 0, 20), (U1 + 44 + 6, 0, 20), width=10, label="2")
-    sc.label(1, "M3×30 ×4\n从大臂外侧穿进去", s["sh_m3x30"][0])
-    sc.label(2, "大臂\n背面的圆柱贴住肩舵盘", (U1 + 44, 0, -10))
+    sc.label(1, "M3×30 ×4", s["sh_m3x30"][0])
+    sc.label(5, "M4 垫片 每颗 2 片", s["sh_washers"][1])
+    sc.label(2, "大臂\n背面的圆柱贴住肩舵盘", (U1 + 44, -14, 6))
     sc.label(3, "肩舵盘", (0.3, 0, 0))
+    sc.label(4, "肩模块\n（还没上支架）", (0, L.mount_dy, A.SH_ZC + L.mount_dz))
+    return sc
+
+
+SH_BACK = -L.panel_web - sts.t_back         # 肩舵机背面的 X
+SH_PORT_Z = -sts.conn_x
+
+
+@scene("手臂-25-肩舵机背面插两根线")
+def s25():
+    sc = Scene("", view=(-140, 22), pad=(0.26, 0.26, 0.10, 0.06), tag="25  肩舵机背面插两根线：去转接板的、从肘过来的")
+    P = AP.local("A")
+    add(sc, P, "shoulder_module servo_sh")
+    for k, (y, tag) in enumerate(((-4.5, "a"), (4.5, "b"))):
+        plug = Pos(SH_BACK - PLUG_T / 2, y, SH_PORT_Z) * Box(PLUG_T, 7.5, 5)
+        drop = -40 if k == 0 else -34
+        sc.add("wire_" + tag, plug + cable([(SH_BACK - PLUG_T, y, SH_PORT_Z), (SH_BACK - 16, y, SH_PORT_Z), (SH_BACK - 24, y, SH_PORT_Z - 14),
+                                             (SH_BACK - 26, y + (0 if k == 0 else 10), SH_PORT_Z + drop)]),
+               "black", "new", (-14, 0, 0))
+        sc.arrow((SH_BACK - 18, y + (-12 if k == 0 else 12), SH_PORT_Z), (SH_BACK - 4, y + (-12 if k == 0 else 12), SH_PORT_Z), width=11)
+    sc.label(1, "去转接板的线", (SH_BACK - 14 - 25, -4.5, SH_PORT_Z - 30))
+    sc.label(2, "从肘过来的线\n（第 4 步那根 30 cm 的）", (SH_BACK - 14 - 26, 14.5, SH_PORT_Z - 30))
+    sc.label(3, "肩舵机背面", (SH_BACK, 0, -5))
+    return sc
+
+
+@scene("手臂-26-肩模块装到支架")
+def s26():
+    sc = Scene("", view=(50, 16), pad=(0.24, 0.24, 0.07, 0.05), tag="26  肩模块连手臂一起，槽和两根线穿过立板开口，4 颗 M3×8")
+    A0 = AP.local("A")
+    P = AP.assemble(LEVEL)
+    add(sc, A0, "bracket br_inserts")
+    off = (48, 0, 0)
+    names = ["shoulder_module", "shoulder_cap", "servo_sh", "horn_sh", "sh_m3x30", "sh_washers"] + ARM_NAMES.split()
+    add(sc, P, names, new=["shoulder_module"], offsets={n: off for n in names})
+    s = add(sc, A0, "mod_screws", new="mod_screws", offsets=dict(mod_screws=(82, 0, 0)))
+    sc.arrow((40, 30, A.SH_ZC), (-2, 30, A.SH_ZC), width=13, label="1")
+    sc.arrow((78, L.mount_dy, A.SH_ZC + L.mount_dz + 7), (54, L.mount_dy, A.SH_ZC + L.mount_dz + 7), width=10, label="2")
+    sc.label(1, "肩模块（带着手臂）\n两根线先从开口穿到背后", (48, -20, -34))
+    sc.label(2, "M3×8 ×4\n拧进立板上的铜螺母", s["mod_screws"][2])
+    sc.label(3, "桌面支架", (-5, 24, -80))
+    sc.label(4, "立板的开口", (-5, -8, -30))
     return sc
 
 
@@ -719,8 +742,8 @@ def s29():
     pod_el = at(U, (U1 + 3, 0, AP.ZLO - 1))
     tie_f1 = at(F, (L.uf, -L.elbow_hub_r - 1, A.FORE_TIE_Z[0]))
     tie_f2 = at(F, (L.uf, -L.elbow_hub_r - 1, A.FORE_TIE_Z[1]))
-    wr = at(F, (L.uf, L.y_wsb - 5, -ap.fore_len + 14))
-    gr = at(H, (7, L.palm_rear - 2, L.y_gsb + 1))
+    wr = at(F, (L.uf - 4, L.y_wsb - 5, -ap.fore_len + sc9.axis_off + sc9.length / 2 - L.wire_hole_l / 2))     # 槽底方口
+    gr = at(H, (L.a_x - sc9.axis_off + sc9.length / 2 + 1.5, L.palm_rear - 2, L.y_gsb + 2))
     red, blue, green = (214, 40, 40), (20, 96, 200), (30, 150, 70)
     _polyline(sc, [board, (xb - 22, -6, -50), sh_back], red)
     _polyline(sc, [sh_back, (xb - 14, 3, SH_PORT_Z - 16), notch, (6, 4, notch[2] + 2), tie_u, pod_sh], blue)

@@ -28,10 +28,16 @@ COLORS = dict(
     adapter="green", table="brown", clamps="steel",
 )
 for _n in ("sh_pa2 mod_screws adapter_screws horn_sh_screw sh_m3x30 el_pa2 pod_screws horn_el_screw el_m3x20 wr_screws horn_wr_screw "
-           "horn_gr_screw gr_screws la_screw pin_al pins_b_top pins_b_bot pins_jaw_r pins_jaw_l wr_m2x6 plate_screws").split():
+           "horn_gr_screw gr_screws la_screws sh_washers pin_al pins_b_top pins_b_bot pins_jaw_r pins_jaw_l wr_m2x6 plate_screws").split():
     COLORS[_n] = "red"
 COLORS["br_inserts"] = COLORS["pod_inserts"] = "brass"
+COLORS["sh_washers"] = "steel"
 
+
+
+def _horn_screw():
+    """舵盘袋原装小自攻（7.5）+ 头下的打印垫圈（盘 10b），画成一件。原点在垫圈顶面（螺丝头底）。"""
+    return HW.pan_screw(1.8, A.HORN_SCREW_LEN) + Pos(0, 0, -A.HORN_WASHER_T) * A.horn_washer()
 
 def _pin(x, y, z0, z1):
     return HW.place(HW.pin(2.0, abs(z1 - z0)), (x, y, (z0 + z1) / 2), (0, 0, 1))
@@ -89,7 +95,8 @@ def grp_u():
     P["horn_sh"] = Pos(-L.panel_web - D, 0, 0) * Rot(0, 90, 0) * A.part("sts_horn")
     P["horn_sh_screw"] = HW.place(HW.pan_screw(3.0, 6, 5.5), (L.sh_horn_u, 0, 0), (1, 0, 0))
     u0, u1 = L.plate_u, L.plate_u + L.plate_t
-    P["sh_m3x30"] = [HW.place(HW.cap_screw(3, 30), (u1, y, z), (1, 0, 0)) for y, z in HORN4]
+    P["sh_m3x30"] = [HW.place(HW.cap_screw(3, 30), (u1 + A.SH_WASHERS, y, z), (1, 0, 0)) for y, z in HORN4]   # 头下垫 2 片 M4 垫片
+    P["sh_washers"] = [HW.place(Cylinder(4.5, A.SH_WASHERS) - Cylinder(2.15, 5), (u1 + A.SH_WASHERS / 2, y, z), (1, 0, 0)) for y, z in HORN4]
     P["servo_el"] = Pos(u1 + D, 0, -ap.upper_len) * Rot(180, 0, 0) * Rot(0, -90, 0) * A.part("sts_body")
     P["el_pa2"] = [HW.place(HW.pan_screw(2.0, 6), (u0 + L.plate_t - L.panel_web, sy * sts.mount_y / 2, -A.ap.upper_len - sts.mount_ref + dx), (-1, 0, 0)) for dx in sts.mount_x for sy in (-1, 1)]
     pz = [(sy * 8.5, z) for z in (ZLO + L.pod_end / 2, ZHI - L.pod_end / 2) for sy in (-1, 1)]
@@ -105,7 +112,7 @@ def grp_f():
     hu = L.elbow_horn_u
     P["horn_el"] = Pos(u1 + D, 0, 0) * Rot(0, -90, 0) * A.part("sts_horn")
     P["horn_el_screw"] = HW.place(HW.pan_screw(3.0, 6, 5.5), (hu, 0, 0), (-1, 0, 0))
-    seat = hu - (20.0 - 2.8)
+    seat = hu - (20.0 - 2.0)
     P["el_m3x20"] = [HW.place(HW.cap_screw(3, 20), (seat, y, z), (-1, 0, 0)) for y, z in HORN4]
     P["servo_wr"] = Pos(L.uf, L.y_wst, -ap.fore_len) * Rot(-90, 0, 0) * Rot(0, 0, 90) * A.part("sc09_body")
     zc = -ap.fore_len + sc9.axis_off
@@ -126,10 +133,10 @@ def grp_h(grip=30.0):
     a = A.grip_angle(grip)
     hs = L.hs
     sa, ca = math.sin(a * A.D2R), math.cos(a * A.D2R)
-    P["horn_gr_screw"] = HW.place(HW.pan_screw(2.0, 4), (L.a_x, hs, L.y_gst + sc9.horn_top), (0, 0, 1))
+    P["horn_gr_screw"] = HW.place(HW.pan_screw(2.0, 4, 3.3), (L.a_x, hs, L.y_gst + sc9.horn_top_real - 1.2), (0, 0, 1))   # 原装中心螺丝，头沉在舵盘顶的凹窝里
     gx = L.a_x - sc9.axis_off
     P["gr_screws"] = [HW.place(HW.pan_screw(2.0, 8), (gx + sg * sc9.ear_pitch / 2, hs, L.y_gsb + sc9.ear_z0), (0, 0, -1)) for sg in (-1, 1)]
-    P["la_screw"] = HW.place(HW.cap_screw(2, 6), (L.a_x + 6.5 * sa, hs + 6.5 * ca, L.y_link1 - 0.8), (0, 0, 1))
+    P["la_screws"] = [HW.place(_horn_screw(), (L.a_x + r * sa, hs + r * ca, L.y_link1 + A.HORN_WASHER_T), (0, 0, 1)) for r in A.LINK_HOLE_R]
     P["pin_al"] = _pin(-L.a_x, hs, L.y_guard1 - 12, L.y_guard1)
     bxv, bh = L.ab
     P["pins_b_top"] = [_pin(sg * (L.a_x + bxv), hs + bh, L.y_guard1 - 12, L.y_guard1) for sg in (1, -1)]
@@ -140,7 +147,7 @@ def grp_h(grip=30.0):
                                 _pin(ax + sg * bxv, ah + bh, L.y_link1 - 12, L.y_link1),
                                 _pin(ax + sg * bxv, ah + bh, L.y_bbar0, L.y_bbar0 + 12)]
     wx = -L.hand_off
-    P["wr_m2x6"] = HW.place(HW.cap_screw(2, 6), (wx + 7.0, 0, L.y_arm1 - 0.8), (0, 0, 1))
+    P["wr_m2x6"] = HW.place(_horn_screw(), (wx + A.HORN_HOLES[1], 0, L.y_arm1 - 0.8 + A.HORN_WASHER_T), (0, 0, 1))   # 手腕舵盘臂上的孔 2
     h1 = hs + sc9.width / 2 + A.G + L.palm_wall
     P["plate_screws"] = [HW.place(HW.pan_screw(2.0, 8), (x, h1, L.y_gsb - 0.15 - 4.0), (0, 0, -1)) for x in A.PLATE_SCREW_X]
     return P

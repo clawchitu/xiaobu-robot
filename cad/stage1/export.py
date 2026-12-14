@@ -98,12 +98,21 @@ ARM_PLATES = (      # (盘名, 材料, 层高)。同材料同层高一盘；支�
 )
 
 
+ARM_SINGLES = {     # 12-13 安装友好审查后改的件：盘 8、10 已经打过，只补打这两个（层高、材料和原盘一样）
+    "盘8c-手掌v3-舵盘不剪-哑光PLA深灰-0.4喷头": (["手掌"], "gray"),
+    "盘10b-右内连杆v2和舵盘螺丝垫圈-PETG哑光黑-0.4喷头": (["内连杆-右-装舵盘"] + ["舵盘螺丝垫圈-%d" % (k + 1) for k in range(4)], "black"),
+}
+
+
 def arm_plates():
     """手臂、肩膀、桌面支架：盘 7 到盘 11。零件和打印姿态都在 arm.printable() 里。"""
     rgb = {"gray": GRAY, "orange": ORANGE, "black": BLACK}
     P = {}
     for pname, mat, layer, _ in ARM_PLATES:
         items = [(name, s) for name, s, m, lh, face in A.printable() if m == mat and abs(lh - layer) < 1e-6]
+        P[pname] = (items, rgb[mat])
+    for pname, (names, mat) in ARM_SINGLES.items():                  # 已经打过整盘的，改了的件单独一盘补打
+        items = [(name, s) for name, s, m, lh, face in A.printable() if name in names]
         P[pname] = (items, rgb[mat])
     return P
 
@@ -248,7 +257,7 @@ if __name__ == "__main__":
             vol = sum(s.volume for _, s in items) / 1000.0
             print("%-40s %2d 件  实体体积 %.0f cm3" % (pname, len(items), vol))
             for name, s in items:
-                key = name.rsplit("-", 1)[0] if name[-1].isdigit() and "链节" in name else name
+                key = name.rsplit("-", 1)[0] if name[-1].isdigit() and ("链节" in name or "垫圈" in name) else name
                 key = pname.split("-")[0] + "-" + key
                 if key not in seen:
                     seen.add(key)

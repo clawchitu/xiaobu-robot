@@ -1,4 +1,4 @@
-"""手臂的自查：python arm_check.py [parts|fit|plugs|poses|sweep|reach|torque|wire|all]
+"""手臂的自查：python arm_check.py [parts|fit|plugs|poses|sweep|reach|torque|wire|scwire|all]
 parts  每个零件：打印姿态的外包尺寸、是不是一个实体、悬空面有多少
 fit    装好以后有没有两件叠在一起
 poses  几个姿态下各节之间的最小间隙
@@ -7,12 +7,14 @@ reach  桌面高度上夹得到多远
 torque 手里 100 克举平，肩和肘要出多大力
 wire   肘舵机到肩舵机那根线，各个肩角度下要多长
 plugs  大舵机背面插头（实测高度）和舵机舱、支架叠不叠
+grip   夹爪舵盘（不剪）、右内连杆、三颗 M2×5 在夹爪全程离各件多远
+scwire 两个小舵机（手腕、夹爪）的尾线：出线口对不对得上、插头过不过得去、线槽碰不碰支点孔、手腕和夹爪全行程刮不刮线
 """
 import itertools
 import math
 import sys
 
-from build123d import Box, Compound, Pos
+from build123d import Box, Compound, Cylinder, Plane, Pos, Rot, Sphere
 
 import arm
 from arm import ap, lay, sc, sts
@@ -369,6 +371,167 @@ def check_wire():
     print("  自带的线 %.0f（实测 20 cm；另买了 30 cm 的）" % sts.cable_len)
 
 
+def _tube(points, r):
+    """沿一串点的圆管：一段段圆柱，拐弯处垫一个球。"""
+    s = None
+    for a, b in zip(points[:-1], points[1:]):
+        v = [b[i] - a[i] for i in range(3)]
+        ln = math.sqrt(sum(c * c for c in v))
+        z = tuple(c / ln for c in v)
+        x = (1, 0, 0) if abs(z[0]) < 0.9 else (0, 1, 0)
+        d = sum(x[i] * z[i] for i in range(3))
+        x = tuple(x[i] - d * z[i] for i in range(3))
+        seg = Plane(origin=tuple((a[i] + b[i]) / 2 for i in range(3)), x_dir=x, z_dir=z).location * Cylinder(r, ln)
+        seg = seg + Pos(*a) * Sphere(r) + Pos(*b) * Sphere(r)
+        s = seg if s is None else s + seg
+    return s
+
+
+def wrist_wire_paths():
+    """手腕舵机三根尾线的中心线（小臂坐标）。k = 0 白（最靠身体那一侧）、1、2 黑。
+    出线位置按 SC09.cable_side（实物照片）：靠手那头端面的最底下，贴着朝身体的侧面。"""
+    L, F = lay, ap.fore_len
+    w = sc.width / 2 + arm.G
+    zc = -F + sc.axis_off
+    zt, zend = zc + sc.length / 2 + arm.G, zc - sc.length / 2
+    xs, x0 = L.uf - w, L.uf - L.fore_w / 2
+    xc0, zq = xs - L.wire_ch_wall, zt - L.wire_hole_l
+    yb, yu = L.y_wsb, -L.elbow_hub_r - sc.cable_d / 2 - 0.05
+    xch = (xc0 + L.uf - sc.width / 2) / 2                 # 墙角线槽里、舵机侧面和槽壁中间
+    out = []
+    for k in range(3):
+        xe = L.uf - (sc.width / 2 - 0.7 - k * 1.35)       # 出线处的横向位置
+        ych = yb - 0.85 + k * 1.4                         # 三根在墙角里上下叠
+        xr = x0 + 1.5 + 1.4 * k
+        out.append([(xe, yb + 0.7, zend), (xe, yb + 0.7, zend - 1.15), (xch, ych, zend - 0.75), (xch, ych, zq + 1.5),
+                    (xch, yb - 2.6, zq + 2.0 + 1.4 * k), (xr, yu, zt + 1.0), (xr, yu, arm.FORE_TIE_Z[1])])
+    return out
+
+
+def grip_wire_paths():
+    """夹爪舵机三根尾线的中心线（手的设计坐标）：靠外那头端面的底角出来，在耳朵底下的空腔里贴着端面往后，
+    从后壁的出线缺口（v3，底下敞开的方口）出去。线压在缺口顶上（胶带或热熔胶固定），三根并排平躺。"""
+    L = lay
+    gx = L.a_x - sc.axis_off
+    xe, nx, zb, hs = gx + sc.length / 2, gx + sc.length / 2 + arm.G, L.y_gsb, L.hs
+    out = []
+    for k in range(3):
+        h = hs + sc.width / 2 - 0.7 - k * 1.35            # 出线贴着朝前的侧面
+        xw, zw = nx + 0.6 + 1.35 * k, zb + L.palm_wire_h - 0.75     # 缺口里：三根平躺并排，贴着缺口顶
+        xc = xe + 1.0 + 1.35 * k
+        out.append([(xe, h, zb + 0.7), (xc, h, zb + 0.7), (xc, hs - 4.6, zb + 1.3 + 0.4 * k),
+                    (xw, L.palm_rear + 2.7, zw), (xw, L.palm_rear - 4.0, zw)])
+    return out
+
+
+def check_scwire():
+    L, F = lay, ap.fore_len
+    r = sc.cable_d / 2
+    print("== 小舵机的尾线（出线位置按实物照片：输出轴那一头端面的底角，贴 +Y 侧面）==")
+    # ---------- 手腕舵机 / 小臂 ----------
+    f = arm.part("forearm")
+    w = sc.width / 2 + arm.G
+    zc = -F + sc.axis_off
+    zt = zc + sc.length / 2 + arm.G
+    ya, xs = L.y_wsb - L.wrist_floor, L.uf - w
+    xc0, zq = xs - L.wire_ch_wall, zt - L.wire_hole_l
+    servo = Pos(L.uf, L.y_wst, -F) * Rot(-90, 0, 0) * Rot(0, 0, 90) * arm.part("sc09_body")
+    print("  手腕舵机和小臂叠 %.3f mm3" % (f & servo).volume)
+    plug = Pos(xc0 + L.wire_hole_w / 2, ya + 3, (zq + zt) / 2) * Box(sc.plug_w, 30.0, 6.0)
+    print("  小臂槽底方口 %.1f × %.1f：插头（按 %.0f 宽 × 6 厚）竖直穿过去碰到实体 %.3f mm3，四周各余 %.2f / %.2f" % (
+        L.wire_hole_w, L.wire_hole_l, sc.plug_w, (f & plug).volume, (L.wire_hole_w - sc.plug_w) / 2, (L.wire_hole_l - 6) / 2))
+    hole = arm.cy(L.pivot_r + 0.2, ya, L.y_wsb, x=L.uf, z=-F)
+    ring = arm.cy(L.pivot_r + 0.7, ya, L.y_wsb, x=L.uf, z=-F) - arm.cy(L.pivot_r + 0.2, ya - 1, L.y_wsb + 1, x=L.uf, z=-F)
+    print("  手腕下支点孔 Ø%.1f：孔里实体 %.4f mm3；孔外 0.5 mm 一圈实体占 %.1f%%（100 = 孔壁完整）；线槽斜面离孔边最近 %.2f（在槽底板顶面），往下 1 mm 处 %.2f；方口离孔边 %.1f" % (
+        2 * L.pivot_r + 0.4, (f & hole).volume, 100 * (f & ring).volume / ring.volume,
+        (L.uf - xs - L.wire_ch_drop) - (L.pivot_r + 0.2), (L.uf - xs - L.wire_ch_drop + 1.0) - (L.pivot_r + 0.2), (-F - L.pivot_r - 0.2) - zq if False else (zq - (-F + L.pivot_r + 0.2))))
+    paths = wrist_wire_paths()
+    wires = [_tube(p, r) for p in paths]
+    ln = sum(math.dist(a, b) for a, b in zip(paths[1][:-1], paths[1][1:]))
+    print("  三根线（Ø%.1f）沿线槽走：和小臂叠 %.4f mm3，和舵机叠 %.4f mm3（线头那一小段从舵机里出来不算）；到第二个扎带位 %.0f mm（线长 %.0f）" % (
+        2 * r, sum((f & x).volume for x in wires), sum((servo & _tube(p[1:], r)).volume for p in paths), ln, sc.cable_len))
+    lo = min(x.bounding_box().min.Y for x in wires)
+    print("  线最低到 y = %.2f；手掌底板垫圈台顶 %.2f、底板上表面 %.2f → 线比会转的东西高 %.2f" % (lo, ya - 0.3, L.y_plate1, lo - (ya - 0.3)))
+    U, Fr, H = arm.frames(90.0, 90.0, 0.0)
+    worst = (9.0, 0)
+    for wd in range(-110, 111, 10):
+        g = arm.groups((90.0, 90.0, float(wd), 30.0), False)
+        hand = comp(g["H"])
+        d = min((Fr * x).distance_to(hand) for x in wires)
+        worst = min(worst, (d, wd))
+    print("  手腕 -110 到 110 度：线离手上的件（手掌、底板、短轴、舵盘）最近 %.2f mm（在 %d 度）" % worst)
+    # ---------- 夹爪舵机 / 手掌 ----------
+    pm = arm.part("palm")
+    gs = Pos(L.a_x, L.hs, L.y_gst) * arm.part("sc09_body")
+    gp = grip_wire_paths()
+    gw = [_tube(p, r) for p in gp]
+    print("  夹爪舵机的线走耳朵底下的空腔 → 后壁线口：和手掌叠 %.4f mm3，和舵机叠 %.4f mm3，离手掌最近 %.2f" % (
+        sum((pm & x).volume for x in gw), sum((gs & _tube(p[1:], r)).volume for p in gp), min(pm.distance_to(x) for x in gw)))
+    worst = (9.0, 0, "")
+    for k in range(0, 63, 4):
+        for n, role, s in arm.hand_parts(float(k), False):
+            if n in ("palm",):
+                continue
+            d = min(s.distance_to(x) for x in gw)
+            worst = min(worst, (d, k, n))
+    print("  夹爪 0 到 62：线离会动的件最近 %.2f mm（张开 %d 时的 %s）；线最低 z = 手掌底面 + %.2f，下面那根连杆的上表面 = 手掌底面 - %.2f" % (
+        worst[0], worst[1], worst[2], min(x.bounding_box().min.Z for x in gw) - L.y_gsb, L.y_gsb - L.y_bbar1))
+
+
+def grip_screws(grip):
+    """夹爪舵盘的螺丝（手的设计坐标）：原装中心螺丝（头沉在舵盘顶的凹窝里，不画），两颗 M2 自攻（长 6，圆头 Ø4×1.6）穿右内连杆拧进舵盘臂上的
+    孔 2、孔 4。返回 [(名字, 实体)]。"""
+    L = lay
+    a = arm.grip_angle(grip) * arm.D2R
+    out = []
+    for r in arm.LINK_HOLE_R:
+        x, y = L.a_x + r * math.sin(a), L.hs + r * math.cos(a)
+        w = L.y_link1 + arm.HORN_WASHER_T
+        out.append(("自攻7.5+垫圈@%.2f" % r, arm.cz(2.5, L.y_link1, w, x=x, y=y) + arm.cz(2.0, w, w + 1.6, x=x, y=y)
+                    + arm.cz(1.0, w - arm.HORN_SCREW_LEN, w, x=x, y=y)))
+    return out
+
+
+def check_grip():
+    """夹爪「舵盘不剪」做法（2026-12-13）：短单臂舵盘、右内连杆、两颗螺丝在夹爪 0–62 全程离各件多远。"""
+    L = lay
+    d = sc.horn_top_real - sc.horn_top
+    stack = L.bar_t - d + sc.horn_plate_t
+    below = sc.horn_top_real - sc.horn_plate_t
+    sl, wt = arm.HORN_SCREW_LEN, arm.HORN_WASHER_T
+    print("  原装自攻 %.1f + 打印垫圈 %.1f：夹爪尖离舵机顶 %.2f（不垫 %.2f）；手腕（上片 %.1f - 沉 0.8 + 臂）尖离舵机顶 %.2f（不垫 %.2f）" % (
+        sl, wt, below - (sl - wt - stack), below - (sl - stack), L.arm_t, below - (sl - wt - (L.arm_t - 0.8 + sc.horn_plate_t)),
+        below - (sl - (L.arm_t - 0.8 + sc.horn_plate_t))))
+    print("== 夹爪舵盘（短单臂不剪，臂长包络 %.0f）和右内连杆 ==" % sc.horn_len)
+    print("  舵盘臂顶比连杆层基准高 %.2f（估）；连杆底面让位槽深 %.2f；连杆在孔处厚 %.2f + 臂 %.2f = %.2f → 6 mm 自攻尖出臂底 %.2f，离舵机顶 %.2f；"
+          "M2×8 的话离舵机顶 %.2f" % (d, d, L.bar_t - d, sc.horn_plate_t, stack, 6 - stack,
+                                   sc.horn_top_real - sc.horn_plate_t - (6 - stack), sc.horn_top_real - sc.horn_plate_t - (8 - stack)))
+    print("  连杆孔：孔 2（%.2f）圆孔 Ø%.1f，孔 4（%.2f）腰形孔 ±%.1f；中心通孔 Ø%.1f（原装螺丝头 %.1f）" % (
+        arm.LINK_HOLE_R[0], arm.tol.m2_clear, arm.LINK_HOLE_R[1], arm.LINK_SLOT_EXTRA, arm.LINK_CENTER_D, sc.hub_screw_head_d))
+    worst = {}
+    pm = arm.part("palm")
+    for k in range(0, 63, 2):
+        P = {n: s for n, r, s in arm.hand_parts(float(k), True)}
+        hn = P["grip_horn"]
+        pairs = {"舵盘-手掌": (hn, pm), "舵盘-外连杆框右": (hn, P["link_b_r"]), "舵盘-左内连杆": (hn, P["link_a_l"]),
+                 "舵盘-夹板右": (hn, P["jaw_r"]), "舵盘-舵机壳(去掉花键)": (hn, P["ph_servo_grip"] - arm.cz(4.0, L.y_gst - 0.01, L.y_gst + 10, x=L.a_x, y=L.hs)),
+                 "右内连杆-手掌": (P["link_a_r"], pm), "右内连杆-外连杆框右": (P["link_a_r"], P["link_b_r"])}
+        for n, sc_ in grip_screws(float(k)):
+            pairs[n + "-手掌"] = (sc_, pm)
+            pairs[n + "-外连杆框右"] = (sc_, P["link_b_r"])
+        for n, (a_, b_) in pairs.items():
+            dd = a_.distance_to(b_)
+            if n not in worst or dd < worst[n][0]:
+                worst[n] = (dd, k)
+    for n, (dd, k) in worst.items():
+        print("  %-22s 最近 %.2f（张开 %d）" % (n, dd, k))
+    # 手掌切口离销孔的壁：在护板和顶板两层各取一片，看销孔周围 r+3 一圈里实体占多少
+    for nm, (x, y) in (("右 B 销", (L.a_x + L.ab[0], L.hs + L.ab[1])), ("左 A 销", (-L.a_x, L.hs))):
+        for lay_nm, z0, z1 in (("护板", L.y_guard0 + 0.2, L.y_guard1 - 0.2), ("顶板", L.y_deck - 2.0, L.y_deck - 1.0)):
+            ring = arm.cz(arm.tol.pin_tight / 2 + 2.0, z0, z1, x=x, y=y) - arm.cz(arm.tol.pin_tight / 2 + 0.01, z0 - 1, z1 + 1, x=x, y=y)
+            print("  %s 孔外 2 mm 一圈（%s）实体占 %.0f%%" % (nm, lay_nm, 100 * (ring & pm).volume / ring.volume))
+
+
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     if what in ("parts", "all"):
@@ -387,3 +550,7 @@ if __name__ == "__main__":
         check_torque()
     if what in ("wire", "all"):
         check_wire()
+    if what in ("scwire", "all"):
+        check_scwire()
+    if what in ("grip", "all"):
+        check_grip()
